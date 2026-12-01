@@ -1,15 +1,15 @@
 import argparse
 import asyncio
 import os
-import random
 import subprocess
 import time
 import uuid
-from datetime import date
 from pathlib import Path
 
 import asyncpg
 import requests
+
+from annex_b import make_vaccination_record
 
 ROOT = Path(__file__).resolve().parents[1]
 API_URL = os.getenv(
@@ -48,15 +48,7 @@ def post_batch(payload, headers):
 
 
 def create_record():
-    return {
-        "record_id": str(uuid.uuid4()),
-        "child_id": f"SYN-{random.randint(0, 9_999_999_999):010d}",
-        "district": "Kampala",
-        "facility_id": "SYN-TEST-001",
-        "vaccine_code": "BCG",
-        "dose_no": 1,
-        "vaccination_date": date.today().isoformat(),
-    }
+    return make_vaccination_record(district_id="D001", facility_id="F0001")
 
 
 async def main():
@@ -104,7 +96,7 @@ async def main():
         if retry.json().get("status") != "accepted":
             raise RuntimeError(f"Retry failed for iteration {iteration + 1}")
 
-        conflicting_record = {**record, "district": "Wakiso"}
+        conflicting_record = {**record, "district_id": "D002"}
         conflict = post_batch({"records": [conflicting_record]}, headers)
         if conflict.status_code != 409:
             raise RuntimeError(

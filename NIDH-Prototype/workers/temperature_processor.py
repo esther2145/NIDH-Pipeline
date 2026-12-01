@@ -16,9 +16,10 @@ NATS_URLS = os.getenv(
     "nats://nats1:4222,nats://nats2:4222,nats://nats3:4222",
 ).split(",")
 DB_URL = os.getenv("DB_URL", "postgresql://root@db-lb:26257/nidh")
-RECORD_COLUMNS = 7
+RECORD_COLUMNS = 9
 INSERT_COLUMNS = """
-    record_id, sensor_id, facility_id, temperature, recorded_at, status, record_hash
+    record_id, sensor_id, facility_id, temp_c, ts, temperature, recorded_at,
+    status, record_hash
 """
 
 
@@ -45,29 +46,48 @@ def _parse_record(msg):
     if not isinstance(record, dict):
         raise ValueError("Message must contain a JSON object")
 
-    required = ["record_id", "facility_id", "temperature", "recorded_at"]
+    required = ["sensor_id", "facility_id"]
     missing = [field for field in required if field not in record]
     if missing:
         raise ValueError(f"Missing field: {missing[0]}")
 
     record_hash = _record_hash(record)
-    sensor_id = record.get("sensor_id", "SYN-UNKNOWN")
-    if sensor_id != "SYN-UNKNOWN" and not re.fullmatch(
+    sensor_id = record["sensor_id"]
+    if not isinstance(sensor_id, str) or not re.fullmatch(
         r"SYN-SENSOR-\d{4}", sensor_id
     ):
         raise ValueError("Invalid synthetic sensor ID")
-    if not isinstance(record["facility_id"], str) or not record["facility_id"]:
+    if not 1 <= int(sensor_id[-4:]) <= 3200:
+        raise ValueError("Sensor ID is outside the synthetic range")
+    facility_id = record["facility_id"]
+    if not isinstance(facility_id, str) or not (
+        re.fullmatch(r"F\d{4}", facility_id)
+        or re.fullmatch(r"SYN-FAC-\d{3}", facility_id)
+    ):
         raise ValueError("Invalid facility ID")
+    if facility_id.startswith("F") and not 1 <= int(facility_id[1:]) <= 3200:
+        raise ValueError("Facility ID is outside the synthetic range")
 
     try:
-        record_id = UUID(str(record["record_id"]))
-        recorded_at = datetime.fromisoformat(
-            str(record["recorded_at"]).replace("Z", "+00:00")
+        record_id = UUID(
+            str(
+                record.get("record_id")
+                or (msg.headers or {}).get("NIDH-Record-ID")
+            )
         )
-        temperature = float(record["temperature"])
+        timestamp_value = record.get("ts", record.get("recorded_at"))
+        temperature_value = record.get("temp_c", record.get("temperature"))
+        if timestamp_value is None or temperature_value is None:
+            raise ValueError
+        recorded_at = datetime.fromisoformat(
+            str(timestamp_value).replace("Z", "+00:00")
+        )
+        temperature = float(temperature_value)
     except (ValueError, TypeError) as exc:
         raise ValueError("Invalid record ID, timestamp, or temperature") from exc
 
+    if recorded_at.tzinfo is None or recorded_at.utcoffset() is None:
+        raise ValueError("Sensor timestamp must include a timezone")
     if not math.isfinite(temperature) or not -30 <= temperature <= 60:
         raise ValueError("Temperature outside plausible sensor range")
 
@@ -76,7 +96,9 @@ def _parse_record(msg):
         "record": record,
         "record_id": record_id,
         "sensor_id": sensor_id,
-        "facility_id": record["facility_id"],
+        "facility_id": facility_id,
+        "temp_c": temperature,
+        "ts": recorded_at,
         "temperature": temperature,
         "recorded_at": recorded_at,
         "status": "NORMAL" if 2 <= temperature <= 8 else "ALERT",
@@ -128,6 +150,8 @@ async def process_batch(messages, pool):
                                 entry["record_id"],
                                 entry["sensor_id"],
                                 entry["facility_id"],
+                                entry["temp_c"],
+                                entry["ts"],
                                 entry["temperature"],
                                 entry["recorded_at"],
                                 entry["status"],

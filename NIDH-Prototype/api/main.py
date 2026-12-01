@@ -3,11 +3,12 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Awaitable, Callable
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 import asyncpg
 import nats
@@ -15,7 +16,7 @@ from redis.asyncio import Redis
 from redis.exceptions import LockError
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from prometheus_fastapi_instrumentator import Instrumentator
 
 logger = logging.getLogger("nidh.api")
@@ -32,14 +33,44 @@ NATS_SERVERS = os.getenv(
 DB_URL = os.getenv("DB_URL", "postgresql://root@localhost:26257/nidh")
 MAX_IDEMPOTENCY_KEY_LENGTH = 128
 CACHE_TTL_SECONDS = 10
+CACHE_STALE_TTL_SECONDS = 60
+CACHE_COLD_MISS_WAIT_SECONDS = 5
+MAX_BATCH_TRANSACTION_ATTEMPTS = 5
 
 
 class TemperatureRecord(BaseModel):
-    record_id: UUID
     sensor_id: str = Field(pattern=r"^SYN-SENSOR-\d{4}$")
-    facility_id: str
-    temperature: float
-    recorded_at: datetime
+    facility_id: str = Field(pattern=r"^F\d{4}$")
+    temp_c: float
+    ts: datetime
+
+    @field_validator("facility_id")
+    @classmethod
+    def facility_in_synthetic_range(cls, value: str) -> str:
+        if not 1 <= int(value[1:]) <= 3200:
+            raise ValueError("Facility ID must be between F0001 and F3200")
+        return value
+
+    @field_validator("sensor_id")
+    @classmethod
+    def sensor_in_synthetic_range(cls, value: str) -> str:
+        if not 1 <= int(value[-4:]) <= 3200:
+            raise ValueError("Sensor ID must be between SYN-SENSOR-0001 and SYN-SENSOR-3200")
+        return value
+
+    @field_validator("temp_c")
+    @classmethod
+    def temperature_in_plausible_range(cls, value: float) -> float:
+        if not math.isfinite(value) or not -30 <= value <= 60:
+            raise ValueError("Temperature outside plausible sensor range")
+        return value
+
+    @field_validator("ts")
+    @classmethod
+    def timestamp_must_include_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Sensor timestamp must include a timezone")
+        return value
 
 
 class TemperatureBatch(BaseModel):
@@ -49,11 +80,63 @@ class TemperatureBatch(BaseModel):
 class VaccinationRecord(BaseModel):
     record_id: UUID
     child_id: str = Field(pattern=r"^SYN-\d{10}$")
-    district: str
-    facility_id: str
-    vaccine_code: str
+    district_id: str = Field(pattern=r"^D\d{3}$")
+    facility_id: str = Field(pattern=r"^F\d{4}$")
+    vaccine_code: str = Field(
+        pattern=r"^(BCG|OPV|PENTA|PCV|ROTA|IPV|MCV)$"
+    )
     dose_no: int = Field(ge=1, le=3)
-    vaccination_date: str
+    batch_no: str = Field(pattern=r"^SYN-BATCH-\d{6}$")
+    device_id: str = Field(pattern=r"^SYN-DEVICE-\d{4}$")
+    administered_at: datetime
+    device_ts: datetime
+    payload: str = Field(max_length=1024)
+
+    @field_validator("child_id")
+    @classmethod
+    def child_in_synthetic_pool(cls, value: str) -> str:
+        if int(value[4:]) >= 1_000_000:
+            raise ValueError("Child ID is outside the synthetic pool")
+        return value
+
+    @field_validator("district_id")
+    @classmethod
+    def district_in_synthetic_range(cls, value: str) -> str:
+        if not 1 <= int(value[1:]) <= 150:
+            raise ValueError("District ID must be between D001 and D150")
+        return value
+
+    @field_validator("facility_id")
+    @classmethod
+    def facility_in_synthetic_range(cls, value: str) -> str:
+        if not 1 <= int(value[1:]) <= 3200:
+            raise ValueError("Facility ID must be between F0001 and F3200")
+        return value
+
+    @field_validator("device_id")
+    @classmethod
+    def device_in_synthetic_range(cls, value: str) -> str:
+        if not 1 <= int(value[-4:]) <= 3200:
+            raise ValueError("Device ID must be between SYN-DEVICE-0001 and SYN-DEVICE-3200")
+        return value
+
+    @field_validator("administered_at", "device_ts")
+    @classmethod
+    def timestamps_must_include_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Vaccination timestamps must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def serialized_record_is_one_kilobyte(self):
+        serialized = json.dumps(
+            self.model_dump(mode="json"),
+            separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode()
+        if len(serialized) != 1024:
+            raise ValueError("Vaccination record must serialize to 1,024 bytes")
+        return self
 
 
 class BatchRequest(BaseModel):
@@ -67,7 +150,7 @@ def _read_accounts() -> dict[str, dict[str, str]]:
                 "NIDH_DISTRICT_READER_PASSWORD", "district-demo-only"
             ),
             "role": "district_reader",
-            "district": os.getenv("NIDH_DISTRICT_READER_DISTRICT", "Kampala"),
+            "district": os.getenv("NIDH_DISTRICT_READER_DISTRICT", "D001"),
         },
         os.getenv("NIDH_NATIONAL_ANALYST_USERNAME", "national-analyst-demo"): {
             "password": os.getenv(
@@ -170,28 +253,54 @@ async def _cached_response(
     if cached is not None:
         return json.loads(cached)
 
+    stale_key = f"stale:{key}"
     lock = redis_cache.lock(
         f"refresh:{key}",
-        timeout=30,
-        blocking_timeout=10,
+        timeout=60,
     )
-    try:
-        async with lock:
+    if await lock.acquire(blocking=False):
+        try:
             cached = await redis_cache.get(key)
             if cached is not None:
                 return json.loads(cached)
+
             result = await load()
+            serialized = json.dumps(result, default=str)
             await redis_cache.set(
-                key,
-                json.dumps(result, default=str),
-                ex=CACHE_TTL_SECONDS,
+                stale_key,
+                serialized,
+                ex=CACHE_STALE_TTL_SECONDS,
             )
+            await redis_cache.set(key, serialized, ex=CACHE_TTL_SECONDS)
             return result
-    except LockError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Analytics summary refresh is busy",
-        ) from exc
+        finally:
+            try:
+                await lock.release()
+            except LockError:
+                logger.warning("Analytics cache refresh lock expired for %s", key)
+
+    stale = await redis_cache.get(stale_key)
+    if stale is not None:
+        stale_result = json.loads(stale)
+        stale_result["_stale"] = True
+        return stale_result
+
+    deadline = asyncio.get_running_loop().time() + CACHE_COLD_MISS_WAIT_SECONDS
+    while asyncio.get_running_loop().time() < deadline:
+        await asyncio.sleep(0.1)
+        cached = await redis_cache.get(key)
+        if cached is not None:
+            return json.loads(cached)
+        stale = await redis_cache.get(stale_key)
+        if stale is not None:
+            stale_result = json.loads(stale)
+            stale_result["_stale"] = True
+            return stale_result
+
+    raise HTTPException(
+        status_code=503,
+        detail="Analytics summary is not available during its initial refresh",
+    )
 
 
 async def _publish_batch(
@@ -199,6 +308,7 @@ async def _publish_batch(
     records: list[dict[str, Any]],
     subject_for,
     namespace: str,
+    record_id_for: Callable[[dict[str, Any]], UUID] | None = None,
 ) -> dict[str, Any]:
     if not idempotency_key.strip() or len(idempotency_key) > MAX_IDEMPOTENCY_KEY_LENGTH:
         raise HTTPException(
@@ -210,7 +320,12 @@ async def _publish_batch(
     if db_pool is None:
         raise HTTPException(status_code=503, detail="Batch ledger unavailable")
 
-    record_ids = [UUID(str(record["record_id"])) for record in records]
+    record_ids = [
+        UUID(str(record["record_id"]))
+        if record_id_for is None
+        else record_id_for(record)
+        for record in records
+    ]
     if len(set(record_ids)) != len(record_ids):
         raise HTTPException(status_code=422, detail="Batch contains duplicate record IDs")
 
@@ -218,110 +333,139 @@ async def _publish_batch(
     payload_hash = _json_hash(records)
     record_hashes = [_json_hash(record) for record in records]
 
-    async with db_pool.acquire() as conn:
-        async with conn.transaction():
-            await conn.execute(
-                """
-                INSERT INTO ingestion_batches
-                    (idempotency_key, payload_hash, record_count, status)
-                VALUES ($1, $2, $3, 'publishing')
-                ON CONFLICT (idempotency_key) DO NOTHING
-                """,
-                scoped_key,
-                payload_hash,
-                len(records),
-            )
-            batch = await conn.fetchrow(
-                """
-                SELECT payload_hash, record_count, status
-                FROM ingestion_batches
-                WHERE idempotency_key = $1
-                """,
-                scoped_key,
-            )
-            if batch["payload_hash"] != payload_hash:
-                raise HTTPException(
-                    status_code=409,
-                    detail="Idempotency-Key was already used with a different payload",
-                )
-            if batch["record_count"] != len(records):
-                raise HTTPException(status_code=409, detail="Batch payload conflicts")
-            for index in range(len(records)):
-                await conn.execute(
-                    """
-                    INSERT INTO ingestion_batch_records
-                        (idempotency_key, record_index, record_id, record_hash, status)
-                    VALUES ($1, $2, $3, $4, 'pending')
-                    ON CONFLICT (idempotency_key, record_index) DO NOTHING
-                    """,
-                    scoped_key,
-                    index,
-                    record_ids[index],
-                    record_hashes[index],
-                )
+    for attempt in range(MAX_BATCH_TRANSACTION_ATTEMPTS):
+        try:
+            async with db_pool.acquire() as conn:
+                async with conn.transaction():
+                    await conn.execute(
+                        """
+                        INSERT INTO ingestion_batches
+                            (idempotency_key, payload_hash, record_count, status)
+                        VALUES ($1, $2, $3, 'publishing')
+                        ON CONFLICT (idempotency_key) DO NOTHING
+                        """,
+                        scoped_key,
+                        payload_hash,
+                        len(records),
+                    )
+                    batch = await conn.fetchrow(
+                        """
+                        SELECT payload_hash, record_count, status
+                        FROM ingestion_batches
+                        WHERE idempotency_key = $1
+                        """,
+                        scoped_key,
+                    )
+                    if batch["payload_hash"] != payload_hash:
+                        raise HTTPException(
+                            status_code=409,
+                            detail=(
+                                "Idempotency-Key was already used with a "
+                                "different payload"
+                            ),
+                        )
+                    if batch["record_count"] != len(records):
+                        raise HTTPException(
+                            status_code=409,
+                            detail="Batch payload conflicts",
+                        )
+                    for index in range(len(records)):
+                        await conn.execute(
+                            """
+                            INSERT INTO ingestion_batch_records
+                                (idempotency_key, record_index, record_id,
+                                 record_hash, status)
+                            VALUES ($1, $2, $3, $4, 'pending')
+                            ON CONFLICT (idempotency_key, record_index) DO NOTHING
+                            """,
+                            scoped_key,
+                            index,
+                            record_ids[index],
+                            record_hashes[index],
+                        )
 
-        async with conn.transaction():
-            batch = await conn.fetchrow(
-                """
-                SELECT payload_hash, record_count, status
-                FROM ingestion_batches
-                WHERE idempotency_key = $1
-                FOR UPDATE
-                """,
-                scoped_key,
-            )
-            if batch["status"] == "accepted":
-                return {
-                    "status": "accepted",
-                    "batch_id": idempotency_key,
-                    "records_received": len(records),
-                    "records_published": len(records),
-                    "message": "Batch was already durably accepted.",
-                }
+                async with conn.transaction():
+                    batch = await conn.fetchrow(
+                        """
+                        SELECT payload_hash, record_count, status
+                        FROM ingestion_batches
+                        WHERE idempotency_key = $1
+                        FOR UPDATE
+                        """,
+                        scoped_key,
+                    )
+                    if batch["status"] == "accepted":
+                        return {
+                            "status": "accepted",
+                            "batch_id": idempotency_key,
+                            "records_received": len(records),
+                            "records_published": len(records),
+                            "message": "Batch was already durably accepted.",
+                        }
 
-            for index, record in enumerate(records):
-                saved = await conn.fetchrow(
-                    """
-                    SELECT status FROM ingestion_batch_records
-                    WHERE idempotency_key = $1 AND record_index = $2
-                    """,
-                    scoped_key,
-                    index,
-                )
-                if saved and saved["status"] == "published":
-                    continue
-                record_data = json.loads(json.dumps(record, default=str))
-                message_id = hashlib.sha256(
-                    f"{scoped_key}:{index}:{record_data['record_id']}".encode()
-                ).hexdigest()
-                await js.publish(
-                    subject_for(record_data),
-                    json.dumps(record_data).encode(),
-                    headers={
-                        "Nats-Msg-Id": message_id,
-                        "NIDH-Batch-Key": scoped_key,
-                        "NIDH-Batch-Index": str(index),
-                    },
-                )
-                await conn.execute(
-                    """
-                    UPDATE ingestion_batch_records
-                    SET status = 'published'
-                    WHERE idempotency_key = $1 AND record_index = $2
-                      AND status = 'pending'
-                    """,
-                    scoped_key,
-                    index,
-                )
+                    for index, record in enumerate(records):
+                        saved = await conn.fetchrow(
+                            """
+                            SELECT status FROM ingestion_batch_records
+                            WHERE idempotency_key = $1 AND record_index = $2
+                            """,
+                            scoped_key,
+                            index,
+                        )
+                        if saved and saved["status"] in {
+                            "published",
+                            "stored",
+                            "rejected",
+                        }:
+                            continue
+                        record_data = json.loads(
+                            json.dumps(record, default=str)
+                        )
+                        message_id = hashlib.sha256(
+                            f"{scoped_key}:{index}:"
+                            f"{record_ids[index]}".encode()
+                        ).hexdigest()
+                        await js.publish(
+                            subject_for(record_data),
+                            json.dumps(record_data).encode(),
+                            headers={
+                                "Nats-Msg-Id": message_id,
+                                "NIDH-Batch-Key": scoped_key,
+                                "NIDH-Batch-Index": str(index),
+                                "NIDH-Record-ID": str(record_ids[index]),
+                            },
+                        )
+                        await conn.execute(
+                            """
+                            UPDATE ingestion_batch_records
+                            SET status = 'published'
+                            WHERE idempotency_key = $1 AND record_index = $2
+                              AND status = 'pending'
+                            """,
+                            scoped_key,
+                            index,
+                        )
 
-            await conn.execute(
-                """
-                UPDATE ingestion_batches
-                SET status = 'accepted', updated_at = now()
-                WHERE idempotency_key = $1
-                """,
-                scoped_key,
+                    await conn.execute(
+                        """
+                        UPDATE ingestion_batches
+                        SET status = 'accepted', updated_at = now()
+                        WHERE idempotency_key = $1
+                        """,
+                        scoped_key,
+                    )
+            break
+        except asyncpg.exceptions.SerializationError:
+            if attempt + 1 == MAX_BATCH_TRANSACTION_ATTEMPTS:
+                raise
+            logger.warning(
+                "Retrying %s batch after CockroachDB serialization conflict "
+                "(attempt %s/%s)",
+                namespace,
+                attempt + 1,
+                MAX_BATCH_TRANSACTION_ATTEMPTS,
             )
+            await asyncio.sleep(min(0.05 * (2**attempt), 0.5))
 
     return {
         "status": "accepted",
@@ -436,6 +580,15 @@ async def sync_temperatures(
         records,
         lambda record: f"temperature.p{_temperature_partition(record)}",
         "temperature",
+        lambda record: uuid5(
+            NAMESPACE_URL,
+            json.dumps(
+                record,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=True,
+            ),
+        ),
     )
 
 
@@ -453,29 +606,29 @@ async def district_summary(
             if principal["role"] == "district_reader":
                 rows = await conn.fetch(
                     """
-                    SELECT district, COUNT(*) AS total_records,
+                    SELECT district_id AS district, COUNT(*) AS total_records,
                            COUNT(DISTINCT child_id) AS unique_children,
                            COUNT(DISTINCT facility_id) AS facilities
                     FROM vaccination_records
-                    WHERE district = $1
-                    GROUP BY district
-                    ORDER BY district
+                    WHERE district_id = $1
+                    GROUP BY district_id
+                    ORDER BY district_id
                     """,
                     principal["district"],
                 )
                 total = await conn.fetchval(
-                    "SELECT COUNT(*) FROM vaccination_records WHERE district = $1",
+                    "SELECT COUNT(*) FROM vaccination_records WHERE district_id = $1",
                     principal["district"],
                 )
             else:
                 rows = await conn.fetch(
                     """
-                    SELECT district, COUNT(*) AS total_records,
+                    SELECT district_id AS district, COUNT(*) AS total_records,
                            COUNT(DISTINCT child_id) AS unique_children,
                            COUNT(DISTINCT facility_id) AS facilities
                     FROM vaccination_records
-                    GROUP BY district
-                    ORDER BY district
+                    GROUP BY district_id
+                    ORDER BY district_id
                     """
                 )
                 total = await conn.fetchval("SELECT COUNT(*) FROM vaccination_records")
@@ -503,9 +656,10 @@ async def temperature_summary(
             )
             rows = await conn.fetch(
                 """
-                SELECT sensor_id, facility_id, temperature, status, recorded_at
+                SELECT sensor_id, facility_id, temp_c AS temperature,
+                       status, ts AS recorded_at
                 FROM temperature_records
-                ORDER BY recorded_at DESC
+                ORDER BY ts DESC
                 LIMIT 50
                 """
             )

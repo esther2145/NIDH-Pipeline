@@ -1,9 +1,11 @@
 
 import os
-import requests
 import uuid
-import random
-from datetime import date, timedelta
+
+import requests
+
+from annex_b import make_vaccination_record
+from districts import DISTRICT_IDS
 
 API_URL = os.getenv(
     "NIDH_API_URL",
@@ -11,24 +13,10 @@ API_URL = os.getenv(
 )
 CA_BUNDLE = os.getenv("NIDH_CA_BUNDLE") or True
 
-districts = ["Kampala", "Wakiso", "Mukono", "Jinja", "Mbarara"]
-vaccines = ["BCG", "OPV", "PENTA", "PCV", "ROTA", "IPV", "MCV"]
-
-records = []
-synthetic_children = random.sample(range(10_000_000_000), 100)
-
-for child_number in synthetic_children:
-    records.append({
-        "record_id": str(uuid.uuid4()),
-        "child_id": f"SYN-{child_number:010d}",
-        "district": random.choice(districts),
-        "facility_id": f"SYN-FAC-{random.randint(1, 10):03d}",
-        "vaccine_code": random.choice(vaccines),
-        "dose_no": random.randint(1, 3),
-        "vaccination_date": (
-            date.today() - timedelta(days=random.randint(0, 90))
-        ).isoformat()
-    })
+records = [
+    make_vaccination_record(district_id=district_id)
+    for district_id in DISTRICT_IDS
+]
 
 # API accepts a maximum of 500 records per batch.
 response = requests.post(

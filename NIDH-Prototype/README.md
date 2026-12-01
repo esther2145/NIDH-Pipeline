@@ -5,6 +5,11 @@ durable messaging, replicated storage, read access controls, and basic
 monitoring for Milestone 3. It is a single-host Docker Compose demonstration,
 not a multi-site production deployment.
 
+Milestone 2 selected YugabyteDB for operational records and ClickHouse for
+analytics. This Milestone 3 prototype currently substitutes CockroachDB and
+its SQL summary tables; the runtime has not been migrated to the selected
+Milestone 2 products.
+
 ## Start
 
 From this directory, run:
@@ -45,7 +50,7 @@ before use if desired:
 
 | Principal | Default demo username | Default demo password | Scope |
 | --- | --- | --- | --- |
-| District reader | `district-reader-demo` | `district-demo-only` | Vaccination summary for Kampala |
+| District reader | `district-reader-demo` | `district-demo-only` | Vaccination summary for `D001` |
 | National analyst | `national-analyst-demo` | `analyst-demo-only` | National vaccination and temperature summaries |
 | Grafana | `admin` | `demo-only-change-me` | Local monitoring |
 
@@ -57,13 +62,25 @@ Basic over the private Compose network for this isolated local demonstration.
 
 ## Synthetic data and checks
 
-Generate 100 synthetic vaccination records:
+Generate one synthetic vaccination record for every Annex B district ID
+(`D001`–`D150`):
 
 ```powershell
 python .\generator\generate.py
 ```
 
-Generate 100 synthetic cold-chain readings, including plausible alert values:
+Vaccination payloads use the Annex B field names and synthetic ID ranges:
+child IDs from a one-million-child pool, facility IDs `F0001`–`F3200`,
+district IDs `D001`–`D150`, dose numbers 1–3, batch/device IDs, and
+timezone-aware administration/device timestamps. Each generated compact JSON
+vaccination record is padded to 1,024 bytes. Existing synthetic child IDs are
+mapped consistently into the first 100,000 IDs in the one-million-child pool;
+new generators use the remaining range to avoid colliding with those records.
+
+Generate 100 Annex B cold-chain readings (`sensor_id`, `facility_id`, `ts`,
+and `temp_c`), including plausible alert values. The payload is approximately
+120 bytes; the API derives a stable ledger UUID and sends it in a NATS header
+so the sensor JSON does not need an extra ID field:
 
 ```powershell
 python .\generator\generate_temperatures.py
@@ -82,6 +99,22 @@ Run the 20-iteration post-acknowledgement durability and reconciliation test:
 ```powershell
 python .\generator\reconcile.py
 ```
+
+Verify reader-role boundaries and run a bounded workload check:
+
+```powershell
+python .\generator\load_test.py
+```
+
+By default, this runs for 30 seconds, schedules the exam's average rates
+(6 vaccination records/s and 53 temperature readings/s), and starts 10
+concurrent authenticated API readers. It checks district and national access,
+including denied requests. If the bounded in-flight request limit is reached,
+the report shows skipped batches and achieved rates. Generated synthetic
+records remain in the local database. Use `--duration-seconds` (maximum 120)
+and `--dashboard-clients` (maximum 20) to adjust the test within its
+guardrails. The readers exercise API summaries, not Streamlit WebSocket
+sessions, and this single-host test does not validate the 600-user target.
 
 The test retries each batch with the same idempotency key and payload, checks
 that changing a payload under the same key returns HTTP 409, then compares
@@ -132,7 +165,11 @@ therefore has different processing paths:
 - **Dashboard:** API summaries are shared through Redis with a 10-second TTL;
   temperature totals use the per-sensor summary table rather than counting
   millions of raw readings on every cache miss. Streamlit also caches its two
-  API responses for 10 seconds per running app instance.
+  API responses for 10 seconds per running app instance. The dashboard offers
+  opt-in 10-, 30-, or 60-second refresh, facility filtering, and an alerts-only
+  view for recent temperature readings. The API retains a separate 60-second
+  stale snapshot so concurrent readers can get a clearly marked last-known
+  summary while another request refreshes an expired cache entry.
 
 For a production design targeting 600 dashboard users, run multiple stateless
 dashboard and API instances behind a load balancer, keep Streamlit WebSocket

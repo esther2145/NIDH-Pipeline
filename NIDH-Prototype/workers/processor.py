@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 import re
-from datetime import date
+from datetime import datetime
 from uuid import UUID
 
 import asyncpg
@@ -27,13 +27,23 @@ VALID_VACCINES = {"BCG", "OPV", "PENTA", "PCV", "ROTA", "IPV", "MCV"}
 
 def validate_record(record):
     required = [
-        "record_id", "child_id", "district", "facility_id",
-        "vaccine_code", "dose_no", "vaccination_date",
+        "record_id", "child_id", "district_id", "facility_id",
+        "vaccine_code", "dose_no", "batch_no", "device_id",
+        "administered_at", "device_ts", "payload",
     ]
 
     for field in required:
         if field not in record:
             return False, f"Missing field: {field}"
+
+    if len(
+        json.dumps(
+            record,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode()
+    ) != 1024:
+        return False, "Vaccination record must serialize to 1,024 bytes"
 
     try:
         record["record_id"] = UUID(str(record["record_id"]))
@@ -42,17 +52,40 @@ def validate_record(record):
 
     if not re.fullmatch(r"SYN-\d{10}", str(record["child_id"])):
         return False, "Invalid synthetic child ID"
+    if not 0 <= int(record["child_id"][4:]) < 1_000_000:
+        return False, "Child ID is outside the synthetic pool"
+    if not re.fullmatch(r"D\d{3}", str(record["district_id"])):
+        return False, "Invalid synthetic district ID"
+    if not 1 <= int(record["district_id"][1:]) <= 150:
+        return False, "District ID is outside the synthetic range"
+    if not re.fullmatch(r"F\d{4}", str(record["facility_id"])):
+        return False, "Invalid synthetic facility ID"
+    if not 1 <= int(record["facility_id"][1:]) <= 3200:
+        return False, "Facility ID is outside the synthetic range"
     if record["vaccine_code"] not in VALID_VACCINES:
         return False, "Invalid vaccine code"
     if not isinstance(record["dose_no"], int) or not 1 <= record["dose_no"] <= 3:
         return False, "Invalid dose number"
+    if not re.fullmatch(r"SYN-BATCH-\d{6}", str(record["batch_no"])):
+        return False, "Invalid synthetic batch number"
+    device_id = str(record["device_id"])
+    if not re.fullmatch(r"SYN-DEVICE-\d{4}", device_id):
+        return False, "Invalid synthetic device ID"
+    if not 1 <= int(device_id[-4:]) <= 3200:
+        return False, "Device ID is outside the synthetic range"
+    if not isinstance(record["payload"], str) or len(record["payload"]) > 1024:
+        return False, "Invalid payload"
 
-    try:
-        record["vaccination_date"] = date.fromisoformat(
-            record["vaccination_date"]
-        )
-    except (ValueError, TypeError):
-        return False, "Invalid vaccination date"
+    for field in ("administered_at", "device_ts"):
+        try:
+            timestamp = datetime.fromisoformat(
+                str(record[field]).replace("Z", "+00:00")
+            )
+        except (ValueError, TypeError):
+            return False, f"Invalid {field} timestamp"
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            return False, f"{field} timestamp must include a timezone"
+        record[field] = timestamp
 
     return True, "Valid"
 
@@ -89,19 +122,25 @@ async def save_valid(pool, record, record_hash):
             inserted = await conn.fetchval(
                 """
                 INSERT INTO vaccination_records
-                    (record_id, child_id, district, facility_id,
-                     vaccine_code, dose_no, vaccination_date, record_hash)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    (record_id, child_id, district_id, district, facility_id,
+                     vaccine_code, dose_no, vaccination_date, batch_no,
+                     device_id, administered_at, device_ts, payload, record_hash)
+                VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
                 ON CONFLICT DO NOTHING
                 RETURNING record_id
                 """,
                 record["record_id"],
                 record["child_id"],
-                record["district"],
+                record["district_id"],
                 record["facility_id"],
                 record["vaccine_code"],
                 record["dose_no"],
-                record["vaccination_date"],
+                record["administered_at"].date(),
+                record["batch_no"],
+                record["device_id"],
+                record["administered_at"],
+                record["device_ts"],
+                record["payload"],
                 record_hash,
             )
             if inserted:
