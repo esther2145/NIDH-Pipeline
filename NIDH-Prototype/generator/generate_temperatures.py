@@ -20,6 +20,7 @@ for index in range(100):
     records.append(
         {
             "record_id": str(uuid.uuid4()),
+            "sensor_id": f"SYN-SENSOR-{random.randint(1, 3200):04d}",
             "facility_id": f"SYN-FAC-{random.randint(1, 10):03d}",
             "temperature": temperature,
             "recorded_at": (

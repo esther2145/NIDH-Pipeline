@@ -107,6 +107,49 @@ docker compose logs -f ingestion-api vaccination-processor temperature-processor
 The Prometheus UI scrapes API request metrics and CockroachDB node metrics.
 Grafana is provisioned with Prometheus as its default data source.
 
+## Exam workload and scaling design
+
+The target workload is materially larger than the local demonstration:
+
+| Workload | Daily volume | Average rate |
+| --- | ---: | ---: |
+| Vaccination records | 500,000 | 5.79/s (about 6/s) |
+| Temperature readings (3,200 sensors × 1/minute) | 4,608,000 | 53.33/s (about 53/s) |
+| Dashboard | 600 concurrent users | concurrency target, not a record rate |
+
+Temperature produces 9.216 times as many records as vaccination. The prototype
+therefore has different processing paths:
+
+- **Vaccinations:** partition by child ID across three logical JetStream
+  subjects. Validate each record, enforce record-ID and child/vaccine/dose
+  deduplication, and retain every accepted vaccination record in CockroachDB.
+- **Temperature:** partition the six `temperature.pN` subjects by stable
+  sensor ID. A separate durable consumer fetches up to 100 readings and bulk
+  writes them to the readings table. It updates a per-sensor aggregate in the
+  same database transaction and classifies out-of-range readings as alerts.
+  Raw readings are retained in this prototype; the summary table is a read
+  model, not a replacement for raw data.
+- **Dashboard:** API summaries are shared through Redis with a 10-second TTL;
+  temperature totals use the per-sensor summary table rather than counting
+  millions of raw readings on every cache miss. Streamlit also caches its two
+  API responses for 10 seconds per running app instance.
+
+For a production design targeting 600 dashboard users, run multiple stateless
+dashboard and API instances behind a load balancer, keep Streamlit WebSocket
+sessions sticky to an instance, and deploy Redis as a highly available shared
+cache. Keep the durable raw and vaccination records on appropriately
+partitioned/replicated storage. The average rates above are not peak
+throughput targets; synchronized sensor uploads must also be tested or
+staggered.
+
+The Compose setup is still a **single-host prototype** with one dashboard,
+one API, one vaccination worker, and one temperature worker. Its three-node
+databases and brokers are containers on one machine. It demonstrates the
+separate durable flows and shared-cache read path, but it does not prove
+capacity for 600 concurrent users or sustain a full day's 5.1 million
+records. A load test on appropriately sized multi-host infrastructure is
+required before making those capacity claims.
+
 ## Delivery and duplicate semantics
 
 The API persists the idempotency key, canonical payload hash, and expected
@@ -116,12 +159,18 @@ publish acknowledgement and the accepted batch state commits to CockroachDB.
 The JetStream streams use file storage, a 10-minute duplicate window, and
 three replicas. A publisher retry after an uncertain response uses stable
 message IDs; the processor also enforces a unique record UUID in CockroachDB.
+Each asyncpg session enables CockroachDB's
+`multiple_active_portals_enabled` compatibility setting to support the
+driver's query protocol; re-check this requirement when changing CockroachDB
+versions or database drivers.
 
 The first successfully stored payload for a record UUID wins. A repeat with
 the same canonical payload is a no-op; a different payload using that UUID is
-written to the reject store and does not overwrite the original. Invalid
-records are also retained in `rejected_records`. Consumers acknowledge only
-after the data/reject write succeeds.
+written to the reject store and does not overwrite the original. A second
+record for the same child, vaccine, and dose is treated as a logical duplicate
+and retained in `rejected_records` instead of being retried indefinitely.
+Invalid records are also retained there. Consumers acknowledge only after the
+data/reject write succeeds.
 
 ## Security and resilience boundaries
 

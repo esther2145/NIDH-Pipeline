@@ -6,11 +6,13 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Any
+from typing import Any, Awaitable, Callable
 from uuid import UUID
 
 import asyncpg
 import nats
+from redis.asyncio import Redis
+from redis.exceptions import LockError
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
@@ -21,6 +23,7 @@ security = HTTPBasic(auto_error=False)
 nc = None
 js = None
 db_pool = None
+redis_cache: Redis | None = None
 
 NATS_SERVERS = os.getenv(
     "NATS_SERVERS",
@@ -28,10 +31,12 @@ NATS_SERVERS = os.getenv(
 ).split(",")
 DB_URL = os.getenv("DB_URL", "postgresql://root@localhost:26257/nidh")
 MAX_IDEMPOTENCY_KEY_LENGTH = 128
+CACHE_TTL_SECONDS = 10
 
 
 class TemperatureRecord(BaseModel):
     record_id: UUID
+    sensor_id: str = Field(pattern=r"^SYN-SENSOR-\d{4}$")
     facility_id: str
     temperature: float
     recorded_at: datetime
@@ -145,6 +150,50 @@ def _partition(record: dict[str, Any]) -> int:
     return int(digest, 16) % 3
 
 
+def _temperature_partition(record: dict[str, Any]) -> int:
+    digest = hashlib.sha256(record["sensor_id"].encode()).hexdigest()
+    return int(digest, 16) % 6
+
+
+async def _configure_db_connection(conn: asyncpg.Connection) -> None:
+    await conn.execute("SET multiple_active_portals_enabled = true")
+
+
+async def _cached_response(
+    key: str,
+    load: Callable[[], Awaitable[dict[str, Any]]],
+) -> dict[str, Any]:
+    if redis_cache is None:
+        raise HTTPException(status_code=503, detail="Analytics cache unavailable")
+
+    cached = await redis_cache.get(key)
+    if cached is not None:
+        return json.loads(cached)
+
+    lock = redis_cache.lock(
+        f"refresh:{key}",
+        timeout=30,
+        blocking_timeout=10,
+    )
+    try:
+        async with lock:
+            cached = await redis_cache.get(key)
+            if cached is not None:
+                return json.loads(cached)
+            result = await load()
+            await redis_cache.set(
+                key,
+                json.dumps(result, default=str),
+                ex=CACHE_TTL_SECONDS,
+            )
+            return result
+    except LockError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Analytics summary refresh is busy",
+        ) from exc
+
+
 async def _publish_batch(
     idempotency_key: str,
     records: list[dict[str, Any]],
@@ -197,18 +246,19 @@ async def _publish_batch(
                 )
             if batch["record_count"] != len(records):
                 raise HTTPException(status_code=409, detail="Batch payload conflicts")
-            await conn.executemany(
-                """
-                INSERT INTO ingestion_batch_records
-                    (idempotency_key, record_index, record_id, record_hash, status)
-                VALUES ($1, $2, $3, $4, 'pending')
-                ON CONFLICT (idempotency_key, record_index) DO NOTHING
-                """,
-                [
-                    (scoped_key, index, record_ids[index], record_hashes[index])
-                    for index in range(len(records))
-                ],
-            )
+            for index in range(len(records)):
+                await conn.execute(
+                    """
+                    INSERT INTO ingestion_batch_records
+                        (idempotency_key, record_index, record_id, record_hash, status)
+                    VALUES ($1, $2, $3, $4, 'pending')
+                    ON CONFLICT (idempotency_key, record_index) DO NOTHING
+                    """,
+                    scoped_key,
+                    index,
+                    record_ids[index],
+                    record_hashes[index],
+                )
 
         async with conn.transaction():
             batch = await conn.fetchrow(
@@ -284,20 +334,32 @@ async def _publish_batch(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global nc, js, db_pool
+    global nc, js, db_pool, redis_cache
     accounts = _read_accounts()
     if len(accounts) != 2 or any(not item["password"] for item in accounts.values()):
         raise RuntimeError("Configure distinct credentials for both read roles")
 
     for attempt in range(30):
         try:
-            db_pool = await asyncpg.create_pool(DB_URL, ssl=False, min_size=1, max_size=5)
+            db_pool = await asyncpg.create_pool(
+                DB_URL,
+                ssl=False,
+                min_size=1,
+                max_size=5,
+                init=_configure_db_connection,
+            )
             break
         except Exception as exc:
             logger.warning("Database connection attempt %s failed: %s", attempt + 1, exc)
             await asyncio.sleep(2)
     else:
         raise RuntimeError("Could not connect to CockroachDB")
+
+    redis_cache = Redis.from_url(
+        os.getenv("CACHE_URL", "redis://localhost:6379/0"),
+        decode_responses=True,
+    )
+    await redis_cache.ping()
 
     for attempt in range(30):
         try:
@@ -322,6 +384,8 @@ async def lifespan(app: FastAPI):
             await nc.drain()
         if db_pool:
             await db_pool.close()
+        if redis_cache:
+            await redis_cache.aclose()
 
 
 app = FastAPI(title="NIDH Ingestion API", lifespan=lifespan)
@@ -370,7 +434,7 @@ async def sync_temperatures(
     return await _publish_batch(
         idempotency_key,
         records,
-        lambda _record: "temperature.readings",
+        lambda record: f"temperature.p{_temperature_partition(record)}",
         "temperature",
     )
 
@@ -383,37 +447,42 @@ async def district_summary(
     await _authorize_read(
         request, principal, {"district_reader", "national_analyst"}
     )
-    async with db_pool.acquire() as conn:
-        if principal["role"] == "district_reader":
-            rows = await conn.fetch(
-                """
-                SELECT district, COUNT(*) AS total_records,
-                       COUNT(DISTINCT child_id) AS unique_children,
-                       COUNT(DISTINCT facility_id) AS facilities
-                FROM vaccination_records
-                WHERE district = $1
-                GROUP BY district
-                ORDER BY district
-                """,
-                principal["district"],
-            )
-            total = await conn.fetchval(
-                "SELECT COUNT(*) FROM vaccination_records WHERE district = $1",
-                principal["district"],
-            )
-        else:
-            rows = await conn.fetch(
-                """
-                SELECT district, COUNT(*) AS total_records,
-                       COUNT(DISTINCT child_id) AS unique_children,
-                       COUNT(DISTINCT facility_id) AS facilities
-                FROM vaccination_records
-                GROUP BY district
-                ORDER BY district
-                """
-            )
-            total = await conn.fetchval("SELECT COUNT(*) FROM vaccination_records")
-    return {"total_records": total, "districts": [dict(row) for row in rows]}
+
+    async def load_summary() -> dict[str, Any]:
+        async with db_pool.acquire() as conn:
+            if principal["role"] == "district_reader":
+                rows = await conn.fetch(
+                    """
+                    SELECT district, COUNT(*) AS total_records,
+                           COUNT(DISTINCT child_id) AS unique_children,
+                           COUNT(DISTINCT facility_id) AS facilities
+                    FROM vaccination_records
+                    WHERE district = $1
+                    GROUP BY district
+                    ORDER BY district
+                    """,
+                    principal["district"],
+                )
+                total = await conn.fetchval(
+                    "SELECT COUNT(*) FROM vaccination_records WHERE district = $1",
+                    principal["district"],
+                )
+            else:
+                rows = await conn.fetch(
+                    """
+                    SELECT district, COUNT(*) AS total_records,
+                           COUNT(DISTINCT child_id) AS unique_children,
+                           COUNT(DISTINCT facility_id) AS facilities
+                    FROM vaccination_records
+                    GROUP BY district
+                    ORDER BY district
+                    """
+                )
+                total = await conn.fetchval("SELECT COUNT(*) FROM vaccination_records")
+        return {"total_records": total, "districts": [dict(row) for row in rows]}
+
+    cache_key = f"district-summary:{principal['role']}:{principal['district']}"
+    return await _cached_response(cache_key, load_summary)
 
 
 @app.get("/analytics/temperature-summary")
@@ -422,21 +491,28 @@ async def temperature_summary(
     principal: dict[str, str] = Depends(require_reader),
 ):
     await _authorize_read(request, principal, {"national_analyst"})
-    async with db_pool.acquire() as conn:
-        total = await conn.fetchval("SELECT COUNT(*) FROM temperature_records")
-        alerts = await conn.fetchval(
-            "SELECT COUNT(*) FROM temperature_records WHERE status = 'ALERT'"
-        )
-        rows = await conn.fetch(
-            """
-            SELECT facility_id, temperature, status, recorded_at
-            FROM temperature_records
-            ORDER BY recorded_at DESC
-            LIMIT 50
-            """
-        )
-    return {
-        "total_readings": total,
-        "alerts": alerts,
-        "readings": [dict(row) for row in rows],
-    }
+
+    async def load_summary() -> dict[str, Any]:
+        async with db_pool.acquire() as conn:
+            summary = await conn.fetchrow(
+                """
+                SELECT COALESCE(SUM(total_readings), 0) AS total_readings,
+                       COALESCE(SUM(alert_readings), 0) AS alerts
+                FROM temperature_sensor_summary
+                """
+            )
+            rows = await conn.fetch(
+                """
+                SELECT sensor_id, facility_id, temperature, status, recorded_at
+                FROM temperature_records
+                ORDER BY recorded_at DESC
+                LIMIT 50
+                """
+            )
+        return {
+            "total_readings": summary["total_readings"],
+            "alerts": summary["alerts"],
+            "readings": [dict(row) for row in rows],
+        }
+
+    return await _cached_response("temperature-summary:national", load_summary)

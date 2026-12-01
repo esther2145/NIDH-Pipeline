@@ -67,6 +67,10 @@ def _record_hash(record):
     return hashlib.sha256(encoded).hexdigest()
 
 
+async def configure_db_connection(conn):
+    await conn.execute("SET multiple_active_portals_enabled = true")
+
+
 async def save_rejected(pool, record, reason):
     async with pool.acquire() as conn:
         await conn.execute(
@@ -88,7 +92,7 @@ async def save_valid(pool, record, record_hash):
                     (record_id, child_id, district, facility_id,
                      vaccine_code, dose_no, vaccination_date, record_hash)
                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                ON CONFLICT (record_id) DO NOTHING
+                ON CONFLICT DO NOTHING
                 RETURNING record_id
                 """,
                 record["record_id"],
@@ -107,7 +111,21 @@ async def save_valid(pool, record, record_hash):
                 "SELECT record_hash FROM vaccination_records WHERE record_id = $1",
                 record["record_id"],
             )
-            return "duplicate" if stored_hash == record_hash else "conflict"
+            if stored_hash is not None:
+                return "duplicate" if stored_hash == record_hash else "conflict"
+
+            logical_duplicate = await conn.fetchval(
+                """
+                SELECT record_id FROM vaccination_records
+                WHERE child_id = $1 AND vaccine_code = $2 AND dose_no = $3
+                """,
+                record["child_id"],
+                record["vaccine_code"],
+                record["dose_no"],
+            )
+            if logical_duplicate is not None:
+                return "logical_duplicate"
+            raise RuntimeError("Insert conflict did not match a known vaccination record")
 
 
 async def mark_batch_record(msg, pool, status):
@@ -153,8 +171,12 @@ async def process_message(msg, pool):
 
         if valid:
             outcome = await save_valid(pool, record, record_hash)
-            if outcome == "conflict":
-                reason = "Conflicting payload for an existing record UUID"
+            if outcome in {"conflict", "logical_duplicate"}:
+                reason = (
+                    "Logical duplicate for child, vaccine, and dose"
+                    if outcome == "logical_duplicate"
+                    else "Conflicting payload for an existing record UUID"
+                )
                 await save_rejected(pool, record, reason)
                 await mark_batch_record(msg, pool, "rejected")
                 print(f"REJECTED: {reason}", flush=True)
@@ -180,6 +202,7 @@ async def main():
         ssl=False,
         min_size=1,
         max_size=3,
+        init=configure_db_connection,
     )
     print("Connected to CockroachDB.", flush=True)
 

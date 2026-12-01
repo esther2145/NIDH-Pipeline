@@ -20,7 +20,7 @@ st.set_page_config(
 st.title("National Immunisation Data Hub")
 st.caption("National vaccination and cold-chain monitoring")
 
-@st.cache_data(ttl=10)
+@st.cache_data(ttl=10, max_entries=2)
 def get_data(endpoint):
     response = requests.get(
         f"{API_URL}{endpoint}",

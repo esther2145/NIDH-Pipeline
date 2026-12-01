@@ -114,6 +114,7 @@ async def main():
 
     connection = await asyncpg.connect(DB_URL, ssl=False)
     try:
+        await connection.execute("SET multiple_active_portals_enabled = true")
         stored = []
         duplicate_rows = 0
         phantom_ids = []

@@ -10,6 +10,7 @@ declared in each component's `requirements.txt`.
 | nats-py and NATS Server | Durable message transport and JetStream | Python dependency; `nats:2.11-alpine` |
 | asyncpg and CockroachDB | SQL connectivity and replicated database | Python dependency; `cockroachdb/cockroach:v24.3.13` |
 | HAProxy | Local SQL endpoint across database nodes | `haproxy:3.0-alpine` |
+| Redis | Shared short-lived dashboard-summary cache | `redis:7.4-alpine`; Python client in `api/requirements.txt` |
 | Streamlit, pandas, Requests | Minimal dashboard and local synthetic-data tools | Component `requirements.txt` files |
 | Caddy | Local HTTPS termination with an internal development CA | `caddy:2.9-alpine` |
 | Prometheus and Grafana | Basic metrics collection and visualization | `prom/prometheus:v2.55.1`; `grafana/grafana:11.4.0` |

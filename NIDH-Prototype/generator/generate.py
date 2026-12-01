@@ -15,11 +15,12 @@ districts = ["Kampala", "Wakiso", "Mukono", "Jinja", "Mbarara"]
 vaccines = ["BCG", "OPV", "PENTA", "PCV", "ROTA", "IPV", "MCV"]
 
 records = []
+synthetic_children = random.sample(range(10_000_000_000), 100)
 
-for i in range(100):
+for child_number in synthetic_children:
     records.append({
         "record_id": str(uuid.uuid4()),
-        "child_id": f"SYN-{i+1:010d}",
+        "child_id": f"SYN-{child_number:010d}",
         "district": random.choice(districts),
         "facility_id": f"SYN-FAC-{random.randint(1, 10):03d}",
         "vaccine_code": random.choice(vaccines),
@@ -38,5 +39,6 @@ response = requests.post(
     timeout=30
 )
 
+response.raise_for_status()
 print("HTTP status:", response.status_code)
 print("Response:", response.text)

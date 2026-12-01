@@ -6,10 +6,14 @@ from nats.js.api import RetentionPolicy, StorageType, StreamConfig
 
 
 STREAMS = (
-    ("VACCINATION_P0", "vaccination.p0"),
-    ("VACCINATION_P1", "vaccination.p1"),
-    ("VACCINATION_P2", "vaccination.p2"),
-    ("TEMPERATURE", "temperature.readings"),
+    ("VACCINATION_P0", ["vaccination.p0"]),
+    ("VACCINATION_P1", ["vaccination.p1"]),
+    ("VACCINATION_P2", ["vaccination.p2"]),
+    (
+        "TEMPERATURE",
+        ["temperature.readings"]
+        + [f"temperature.p{partition}" for partition in range(6)],
+    ),
 )
 
 
@@ -34,10 +38,10 @@ async def main():
         raise RuntimeError("Could not connect to the NATS cluster")
     jetstream = connection.jetstream()
     try:
-        for name, subject in STREAMS:
+        for name, subjects in STREAMS:
             config = StreamConfig(
                 name=name,
-                subjects=[subject],
+                subjects=subjects,
                 storage=StorageType.FILE,
                 retention=RetentionPolicy.LIMITS,
                 num_replicas=3,

@@ -166,12 +166,33 @@ services:
       - db3
     restart: unless-stopped
 
+  redis:
+    image: redis:7.4-alpine
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 192mb
+      - --maxmemory-policy
+      - allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 256m
+
   ingestion-api:
     build: ./api
     container_name: nidh-ingestion-api
     environment:
       NATS_SERVERS: "nats://nats1:4222,nats://nats2:4222,nats://nats3:4222"
       DB_URL: postgresql://root@db-lb:26257/nidh
+      CACHE_URL: redis://redis:6379/0
       NIDH_DISTRICT_READER_USERNAME: ${NIDH_DISTRICT_READER_USERNAME:-district-reader-demo}
       NIDH_DISTRICT_READER_PASSWORD: ${NIDH_DISTRICT_READER_PASSWORD:-district-demo-only}
       NIDH_DISTRICT_READER_DISTRICT: ${NIDH_DISTRICT_READER_DISTRICT:-Kampala}
@@ -184,6 +205,8 @@ services:
         condition: service_completed_successfully
       db-lb:
         condition: service_started
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     mem_limit: 256m
 

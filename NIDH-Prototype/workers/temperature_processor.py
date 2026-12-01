@@ -1,7 +1,9 @@
 import asyncio
 import hashlib
 import json
+import math
 import os
+import re
 from datetime import datetime
 from uuid import UUID
 
@@ -14,113 +16,247 @@ NATS_URLS = os.getenv(
     "nats://nats1:4222,nats://nats2:4222,nats://nats3:4222",
 ).split(",")
 DB_URL = os.getenv("DB_URL", "postgresql://root@db-lb:26257/nidh")
+RECORD_COLUMNS = 7
+INSERT_COLUMNS = """
+    record_id, sensor_id, facility_id, temperature, recorded_at, status, record_hash
+"""
 
 
-async def save_rejected(pool, record, reason):
-    async with pool.acquire() as conn:
-        await conn.execute(
-            """
-            INSERT INTO rejected_records (record_data, rejection_reason)
-            VALUES ($1::JSONB, $2)
-            """,
-            json.dumps(record, default=str),
-            reason,
+async def configure_db_connection(conn):
+    await conn.execute("SET multiple_active_portals_enabled = true")
+
+
+def _record_hash(record):
+    encoded = json.dumps(
+        record,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _parse_record(msg):
+    raw_payload = msg.data.decode(errors="replace")
+    try:
+        record = json.loads(raw_payload)
+    except ValueError as exc:
+        raise ValueError("Invalid JSON payload") from exc
+    if not isinstance(record, dict):
+        raise ValueError("Message must contain a JSON object")
+
+    required = ["record_id", "facility_id", "temperature", "recorded_at"]
+    missing = [field for field in required if field not in record]
+    if missing:
+        raise ValueError(f"Missing field: {missing[0]}")
+
+    record_hash = _record_hash(record)
+    sensor_id = record.get("sensor_id", "SYN-UNKNOWN")
+    if sensor_id != "SYN-UNKNOWN" and not re.fullmatch(
+        r"SYN-SENSOR-\d{4}", sensor_id
+    ):
+        raise ValueError("Invalid synthetic sensor ID")
+    if not isinstance(record["facility_id"], str) or not record["facility_id"]:
+        raise ValueError("Invalid facility ID")
+
+    try:
+        record_id = UUID(str(record["record_id"]))
+        recorded_at = datetime.fromisoformat(
+            str(record["recorded_at"]).replace("Z", "+00:00")
         )
+        temperature = float(record["temperature"])
+    except (ValueError, TypeError) as exc:
+        raise ValueError("Invalid record ID, timestamp, or temperature") from exc
+
+    if not math.isfinite(temperature) or not -30 <= temperature <= 60:
+        raise ValueError("Temperature outside plausible sensor range")
+
+    return {
+        "message": msg,
+        "record": record,
+        "record_id": record_id,
+        "sensor_id": sensor_id,
+        "facility_id": record["facility_id"],
+        "temperature": temperature,
+        "recorded_at": recorded_at,
+        "status": "NORMAL" if 2 <= temperature <= 8 else "ALERT",
+        "record_hash": record_hash,
+    }
 
 
-async def mark_batch_record(msg, pool, status):
+def _ledger_update(msg, status):
     headers = msg.headers or {}
     batch_key = headers.get("NIDH-Batch-Key")
     record_index = headers.get("NIDH-Batch-Index")
     if batch_key is None or record_index is None:
-        return
-    async with pool.acquire() as conn:
-        await conn.execute(
-            """
-            UPDATE ingestion_batch_records
-            SET status = $3
-            WHERE idempotency_key = $1 AND record_index = $2
-            """,
-            batch_key,
-            int(record_index),
-            status,
-        )
+        return None
+    return batch_key, int(record_index), status
 
 
-async def process_temperature(msg, pool):
-    record = {}
+async def process_batch(messages, pool):
+    valid_records = []
+    rejected_records = []
+    for msg in messages:
+        try:
+            valid_records.append(_parse_record(msg))
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            raw_payload = msg.data.decode(errors="replace")
+            try:
+                record_data = json.loads(raw_payload)
+            except ValueError:
+                record_data = {"raw_payload": raw_payload}
+            rejected_records.append((msg, record_data, str(exc)))
+
+    status_by_message_id = {}
     try:
-        record = json.loads(msg.data.decode())
-        if not isinstance(record, dict):
-            raise ValueError("Message must contain a JSON object")
-        required = ["record_id", "facility_id", "temperature", "recorded_at"]
-        for field in required:
-            if field not in record:
-                raise ValueError(f"Missing field: {field}")
-
-        record_hash = hashlib.sha256(
-            json.dumps(
-                record,
-                sort_keys=True,
-                separators=(",", ":"),
-                ensure_ascii=True,
-            ).encode()
-        ).hexdigest()
-        record["record_id"] = UUID(record["record_id"])
-        record["recorded_at"] = datetime.fromisoformat(
-            record["recorded_at"].replace("Z", "+00:00")
-        )
-        temperature = float(record["temperature"])
-        if not -30 <= temperature <= 60:
-            raise ValueError("Temperature outside plausible sensor range")
-        status = "NORMAL" if 2 <= temperature <= 8 else "ALERT"
-
-        conflict = False
         async with pool.acquire() as conn:
             async with conn.transaction():
-                inserted = await conn.fetchval(
-                    """
-                    INSERT INTO temperature_records
-                        (record_id, facility_id, temperature, recorded_at,
-                         status, record_hash)
-                    VALUES ($1, $2, $3, $4, $5, $6)
-                    ON CONFLICT (record_id) DO NOTHING
-                    RETURNING record_id
-                    """,
-                    record["record_id"],
-                    record["facility_id"],
-                    temperature,
-                    record["recorded_at"],
-                    status,
-                    record_hash,
-                )
-                if not inserted:
-                    stored_hash = await conn.fetchval(
-                        "SELECT record_hash FROM temperature_records WHERE record_id = $1",
-                        record["record_id"],
+                inserted_ids = set()
+                if valid_records:
+                    params = []
+                    value_groups = []
+                    for entry in valid_records:
+                        first = len(params) + 1
+                        value_groups.append(
+                            "(" + ", ".join(
+                                f"${position}"
+                                for position in range(first, first + RECORD_COLUMNS)
+                            ) + ")"
+                        )
+                        params.extend(
+                            [
+                                entry["record_id"],
+                                entry["sensor_id"],
+                                entry["facility_id"],
+                                entry["temperature"],
+                                entry["recorded_at"],
+                                entry["status"],
+                                entry["record_hash"],
+                            ]
+                        )
+                    inserted = await conn.fetch(
+                        f"""
+                        INSERT INTO temperature_records ({INSERT_COLUMNS})
+                        VALUES {", ".join(value_groups)}
+                        ON CONFLICT (record_id) DO NOTHING
+                        RETURNING record_id
+                        """,
+                        *params,
                     )
-                    conflict = stored_hash != record_hash
+                    inserted_ids = {row["record_id"] for row in inserted}
 
-        if conflict:
-            reason = "Conflicting payload for an existing temperature record UUID"
-            await save_rejected(pool, record, reason)
-            await mark_batch_record(msg, pool, "rejected")
-            print(f"TEMPERATURE REJECTED: {reason}", flush=True)
-        else:
-            await mark_batch_record(msg, pool, "stored")
+                    existing = {}
+                    duplicate_ids = [
+                        entry["record_id"]
+                        for entry in valid_records
+                        if entry["record_id"] not in inserted_ids
+                    ]
+                    if duplicate_ids:
+                        rows = await conn.fetch(
+                            """
+                            SELECT record_id, record_hash
+                            FROM temperature_records
+                            WHERE record_id = ANY($1::UUID[])
+                            """,
+                            duplicate_ids,
+                        )
+                        existing = {
+                            row["record_id"]: row["record_hash"]
+                            for row in rows
+                        }
+
+                    sensor_totals = {}
+                    for entry in valid_records:
+                        record_id = entry["record_id"]
+                        if record_id in inserted_ids:
+                            totals = sensor_totals.setdefault(
+                                entry["sensor_id"], [0, 0]
+                            )
+                            totals[0] += 1
+                            totals[1] += entry["status"] == "ALERT"
+                            status_by_message_id[id(entry["message"])] = "stored"
+                        elif existing.get(record_id) == entry["record_hash"]:
+                                status_by_message_id[id(entry["message"])] = "stored"
+                        elif record_id in existing:
+                            rejected_records.append(
+                                (
+                                    entry["message"],
+                                    entry["record"],
+                                    "Conflicting payload for an existing temperature record UUID",
+                                )
+                            )
+                            status_by_message_id[id(entry["message"])] = "rejected"
+                        else:
+                            raise RuntimeError(
+                                "Temperature insert conflict did not match a known record"
+                            )
+
+                    if sensor_totals:
+                        await conn.executemany(
+                            """
+                            INSERT INTO temperature_sensor_summary
+                                (sensor_id, total_readings, alert_readings)
+                            VALUES ($1, $2, $3)
+                            ON CONFLICT (sensor_id) DO UPDATE SET
+                                total_readings = temperature_sensor_summary.total_readings
+                                    + excluded.total_readings,
+                                alert_readings = temperature_sensor_summary.alert_readings
+                                    + excluded.alert_readings,
+                                updated_at = now()
+                            """,
+                            [
+                                (sensor_id, totals[0], totals[1])
+                                for sensor_id, totals in sensor_totals.items()
+                            ],
+                        )
+
+                if rejected_records:
+                    await conn.executemany(
+                        """
+                        INSERT INTO rejected_records (record_data, rejection_reason)
+                        VALUES ($1::JSONB, $2)
+                        """,
+                        [
+                            (json.dumps(data, default=str), reason)
+                            for _, data, reason in rejected_records
+                        ],
+                    )
+                    for msg, _, _ in rejected_records:
+                        status_by_message_id[id(msg)] = "rejected"
+
+                ledger_updates = []
+                for msg in messages:
+                    update = _ledger_update(msg, status_by_message_id[id(msg)])
+                    if update is not None:
+                        ledger_updates.append(update)
+                if ledger_updates:
+                    await conn.executemany(
+                        """
+                        UPDATE ingestion_batch_records
+                        SET status = $3
+                        WHERE idempotency_key = $1 AND record_index = $2
+                        """,
+                        ledger_updates,
+                    )
+    except Exception as exc:
+        print(f"TEMPERATURE BATCH ERROR: {exc}", flush=True)
+        for msg in messages:
+            await msg.nak()
+        return
+
+    for msg in messages:
+        try:
+            await msg.ack()
+        except Exception as exc:
+            print(f"TEMPERATURE ACK ERROR: {exc}", flush=True)
+
+    for _, _, reason in rejected_records:
+        print(f"TEMPERATURE REJECTED: {reason}", flush=True)
+    if valid_records:
         print(
-            f"TEMPERATURE SAVED: {temperature} C - {status}",
+            f"TEMPERATURE BATCH STORED: {len(valid_records)} readings",
             flush=True,
         )
-        await msg.ack()
-    except (ValueError, TypeError, KeyError, AttributeError) as exc:
-        await save_rejected(pool, record, str(exc))
-        await mark_batch_record(msg, pool, "rejected")
-        print(f"TEMPERATURE REJECTED: {exc}", flush=True)
-        await msg.ack()
-    except Exception as exc:
-        print(f"TEMPERATURE ERROR: {exc}", flush=True)
-        await msg.nak()
 
 
 async def main():
@@ -128,23 +264,23 @@ async def main():
         DB_URL,
         ssl=False,
         min_size=1,
-        max_size=2,
+        max_size=5,
+        init=configure_db_connection,
     )
     nc = await nats.connect(NATS_URLS)
     js = nc.jetstream()
     sub = await js.pull_subscribe(
-        "temperature.readings",
-        durable="temperature_processor",
+        "temperature.>",
+        durable="temperature_processor_all",
         stream="TEMPERATURE",
     )
 
-    print("Temperature processor running.", flush=True)
+    print("Batched temperature processor running.", flush=True)
     try:
         while True:
             try:
-                messages = await sub.fetch(batch=10, timeout=2)
-                for msg in messages:
-                    await process_temperature(msg, pool)
+                messages = await sub.fetch(batch=100, timeout=1)
+                await process_batch(messages, pool)
             except NATSTimeoutError:
                 continue
     finally:

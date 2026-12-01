@@ -4,3 +4,4 @@ nats-py
 pydantic
 asyncpg
 prometheus-fastapi-instrumentator
+redis>=5,<7
