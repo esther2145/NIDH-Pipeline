@@ -137,11 +137,18 @@ services:
 
   db-schema:
     image: cockroachdb/cockroach:v24.3.13
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - sql
-      - --insecure
-      - --host=db1:26257
-      - --file=/schema/init.sql
+      - >-
+        attempt=0;
+        while [ "$$attempt" -lt 60 ]; do
+          if cockroach sql --insecure --host=db1:26257 --file=/schema/init.sql; then
+            exit 0;
+          fi;
+          attempt=$$((attempt + 1));
+          sleep 2;
+        done;
+        exit 1
     volumes:
       - ./database/init.sql:/schema/init.sql:ro
     depends_on:

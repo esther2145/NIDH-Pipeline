@@ -23,6 +23,30 @@ DB_URL = os.getenv(
 )
 
 
+def post_batch(payload, headers):
+    last_error = None
+    for attempt in range(10):
+        try:
+            response = requests.post(
+                API_URL,
+                json=payload,
+                headers=headers,
+                verify=CA_BUNDLE,
+                timeout=30,
+            )
+            if response.status_code != 503 or attempt == 9:
+                return response
+            last_error = RuntimeError(
+                f"API temporarily unavailable: {response.text}"
+            )
+        except requests.RequestException as exc:
+            last_error = exc
+            if attempt == 9:
+                raise
+        time.sleep(min(2 ** attempt, 10))
+    raise RuntimeError("Unable to reach the ingestion API") from last_error
+
+
 def create_record():
     return {
         "record_id": str(uuid.uuid4()),
@@ -58,13 +82,7 @@ async def main():
         payload = {"records": [record]}
         headers = {"Idempotency-Key": key}
 
-        response = requests.post(
-            API_URL,
-            json=payload,
-            headers=headers,
-            verify=CA_BUNDLE,
-            timeout=30,
-        )
+        response = post_batch(payload, headers)
         response.raise_for_status()
         if response.json().get("status") != "accepted":
             raise RuntimeError(f"Iteration {iteration + 1} was not accepted")
@@ -81,25 +99,13 @@ async def main():
             )
             time.sleep(2)
 
-        retry = requests.post(
-            API_URL,
-            json=payload,
-            headers=headers,
-            verify=CA_BUNDLE,
-            timeout=30,
-        )
+        retry = post_batch(payload, headers)
         retry.raise_for_status()
         if retry.json().get("status") != "accepted":
             raise RuntimeError(f"Retry failed for iteration {iteration + 1}")
 
         conflicting_record = {**record, "district": "Wakiso"}
-        conflict = requests.post(
-            API_URL,
-            json={"records": [conflicting_record]},
-            headers=headers,
-            verify=CA_BUNDLE,
-            timeout=30,
-        )
+        conflict = post_batch({"records": [conflicting_record]}, headers)
         if conflict.status_code != 409:
             raise RuntimeError(
                 f"Changed payload reused the idempotency key in iteration "

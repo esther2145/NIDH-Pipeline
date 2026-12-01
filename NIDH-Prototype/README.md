@@ -50,9 +50,10 @@ before use if desired:
 | Grafana | `admin` | `demo-only-change-me` | Local monitoring |
 
 These are mock credentials, not suitable for a network-exposed environment.
-Published service ports are bound to loopback. The read API uses HTTP Basic
-authentication over the HTTPS Caddy endpoint; successful and denied analytics
-requests are recorded in `read_audit_log`.
+Published service ports are bound to loopback. Host-side API clients use HTTP
+Basic authentication over the HTTPS Caddy endpoint; successful and denied
+analytics requests are recorded in `read_audit_log`. The dashboard uses HTTP
+Basic over the private Compose network for this isolated local demonstration.
 
 ## Synthetic data and checks
 
@@ -124,10 +125,11 @@ after the data/reject write succeeds.
 
 ## Security and resilience boundaries
 
-- The API's external local entry point is HTTPS. TLS terminates at Caddy; the
-  Compose network between Caddy and the API is plain HTTP. CockroachDB is
-  started with `--insecure` for this isolated local demonstration. Production
-  deployment must enable TLS and authentication on internal service links.
+- The API's host-facing local entry point is HTTPS. TLS terminates at Caddy;
+  dashboard-to-API and Caddy-to-API traffic within the Compose network is
+  plain HTTP. CockroachDB is started with `--insecure` for this isolated local
+  demonstration. Production deployment must enable TLS and authentication on
+  internal service links.
 - This Compose file does not configure database-volume encryption. For this
   laptop demo, protect the Docker data location with host full-disk encryption
   (for example BitLocker). A production deployment should use encrypted
