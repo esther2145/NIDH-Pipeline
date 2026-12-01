@@ -60,6 +60,18 @@ Basic authentication over the HTTPS Caddy endpoint; successful and denied
 analytics requests are recorded in `read_audit_log`. The dashboard uses HTTP
 Basic over the private Compose network for this isolated local demonstration.
 
+The dashboard includes an overview plus forms to submit vaccination and
+temperature records to the existing ingestion API. Submissions are accepted
+into the durable processing pipeline; the vaccination form generates the
+Annex B 1,024-byte record and the temperature form sends the sensor contract.
+These forms use synthetic prototype identifiers only. Do not enter real patient
+identifiers or production clinical data.
+
+Open `http://localhost:8501`, select **Record vaccination** or
+**Record temperature**, enter the synthetic contract values, and submit. An
+accepted response means the record was queued for processing; it is not a
+confirmation that a worker has stored it.
+
 ## Synthetic data and checks
 
 Generate one synthetic vaccination record for every Annex B district ID
@@ -125,6 +137,17 @@ request:
 ```powershell
 python .\generator\reconcile.py --restart-broker
 ```
+
+Latest local run (2026-12-01, 20 iterations with `--restart-broker`):
+20 records were sent, acknowledged, and stored; there were zero duplicate
+database rows, phantom IDs, or missing IDs. Reusing the same idempotency key
+and payload was accepted, while changing the payload under that key returned
+HTTP 409 in all iterations. The API and all three NATS nodes were healthy after
+the run. This exercises restarting the `nats1` container after acknowledgments;
+it does not simulate loss of the Docker host, site, or region.
+
+Each reconciliation run writes new synthetic vaccination records to the
+persistent local database; it does not clean them up.
 
 This test requires Docker Compose, a running stack, Python dependencies from
 `generator\requirements.txt`, and `NIDH_CA_BUNDLE` as described above. All

@@ -1,0 +1,12 @@
+[theme]
+base = "light"
+primaryColor = "#0F766E"
+backgroundColor = "#F5F8F8"
+secondaryBackgroundColor = "#E8F1F1"
+textColor = "#17343A"
+linkColor = "#0F766E"
+borderColor = "#D4E1E1"
+showWidgetBorder = true
+paddingTop = "1.5rem"
+paddingBottom = "2rem"
+chartCategoricalColors = ["#0F766E", "#2D9C8C", "#F59E0B", "#DC5A56", "#3B82A0", "#7866A8", "#75858B"]
