@@ -258,6 +258,8 @@ CREATE INDEX IF NOT EXISTS vaccination_district_idx
     ON nidh.vaccination_records (district);
 CREATE INDEX IF NOT EXISTS vaccination_district_id_idx
     ON nidh.vaccination_records (district_id);
+CREATE INDEX IF NOT EXISTS idx_vaccination_facility_district
+    ON nidh.vaccination_records (facility_id, district_id);
 CREATE INDEX IF NOT EXISTS temperature_recorded_at_idx
     ON nidh.temperature_records (recorded_at DESC);
 CREATE INDEX IF NOT EXISTS temperature_ts_idx

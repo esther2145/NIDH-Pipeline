@@ -14,7 +14,7 @@ import asyncpg
 import nats
 from redis.asyncio import Redis
 from redis.exceptions import LockError
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field, field_validator, model_validator
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -670,3 +670,54 @@ async def temperature_summary(
         }
 
     return await _cached_response("temperature-summary:national", load_summary)
+
+
+@app.get("/analytics/facility-summary")
+async def facility_summary(
+    request: Request,
+    facility_id: str = Query(pattern=r"^F\d{4}$"),
+    principal: dict[str, str] = Depends(require_reader),
+):
+    await _authorize_read(
+        request, principal, {"district_reader", "national_analyst"}
+    )
+    if not 1 <= int(facility_id[1:]) <= 3200:
+        raise HTTPException(
+            status_code=422,
+            detail="Facility ID must be between F0001 and F3200",
+        )
+
+    async def load_summary() -> dict[str, Any]:
+        async with db_pool.acquire() as conn:
+            if principal["role"] == "district_reader":
+                row = await conn.fetchrow(
+                    """
+                    SELECT COUNT(*) AS total_records,
+                           COUNT(DISTINCT child_id) AS unique_children
+                    FROM vaccination_records
+                    WHERE facility_id = $1 AND district_id = $2
+                    """,
+                    facility_id,
+                    principal["district"],
+                )
+            else:
+                row = await conn.fetchrow(
+                    """
+                    SELECT COUNT(*) AS total_records,
+                           COUNT(DISTINCT child_id) AS unique_children
+                    FROM vaccination_records
+                    WHERE facility_id = $1
+                    """,
+                    facility_id,
+                )
+        return {
+            "facility_id": facility_id,
+            "total_records": row["total_records"],
+            "unique_children": row["unique_children"],
+        }
+
+    cache_key = (
+        f"facility-summary:{principal['role']}:{principal['district']}:"
+        f"{facility_id}"
+    )
+    return await _cached_response(cache_key, load_summary)

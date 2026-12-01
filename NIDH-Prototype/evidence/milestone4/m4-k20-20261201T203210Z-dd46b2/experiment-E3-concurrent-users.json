@@ -1,0 +1,323 @@
+{
+  "elapsed_seconds": 132.82,
+  "experiment": "E3-concurrent-users",
+  "facility_summary_endpoint": "https://localhost:8443/analytics/facility-summary",
+  "hot_district_vaccinations": 61,
+  "metrics": {
+    "batches_acknowledged": {},
+    "batches_attempted": {
+      "dashboard_facility": 179,
+      "dashboard_hot": 412,
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "error_rate": {
+      "dashboard_facility": 1.0,
+      "dashboard_hot": 1.0,
+      "temperatures": 1.0,
+      "vaccinations": 1.0
+    },
+    "errors": {
+      "dashboard_facility": [
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0381 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1532 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1141 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0798 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1688 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F2445 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1674 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0469 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0962 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F2825 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F2620 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0869 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0750 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1896 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F2344 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1428 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1811 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F2052 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F1507 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/facility-summary?facility_id=F0154 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))"
+      ],
+      "dashboard_hot": [
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /analytics/district-summary (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))"
+      ],
+      "temperatures": [
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/temperatures (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))"
+      ],
+      "vaccinations": [
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+        "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /sync/vaccinations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))"
+      ]
+    },
+    "records_acknowledged": {},
+    "records_attempted": {
+      "dashboard_facility": 0,
+      "dashboard_hot": 0,
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "request_latency_ms": {
+      "dashboard_facility": {
+        "max_ms": 56457.99,
+        "p50_ms": 38432.54,
+        "p95_ms": 51026.71,
+        "p99_ms": 55704.88,
+        "requests": 179
+      },
+      "dashboard_hot": {
+        "max_ms": 67378.73,
+        "p50_ms": 38598.85,
+        "p95_ms": 50943.39,
+        "p99_ms": 55577.33,
+        "requests": 412
+      },
+      "temperatures": {
+        "max_ms": 56070.62,
+        "p50_ms": 43979.16,
+        "p95_ms": 56070.62,
+        "p99_ms": 56070.62,
+        "requests": 10
+      },
+      "vaccinations": {
+        "max_ms": 50203.5,
+        "p50_ms": 39277.6,
+        "p95_ms": 50203.5,
+        "p99_ms": 50203.5,
+        "requests": 10
+      }
+    },
+    "response_statuses": {
+      "dashboard_facility": {
+        "network_error": 179
+      },
+      "dashboard_hot": {
+        "network_error": 412
+      },
+      "temperatures": {
+        "network_error": 10
+      },
+      "vaccinations": {
+        "network_error": 10
+      }
+    },
+    "skipped_batches": {}
+  },
+  "monitor_errors": [
+    "resources.jsonl: Command '['docker', 'stats', '--no-stream', '--format', '{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}']' timed out after 15 seconds",
+    "resources.jsonl: Command '['docker', 'stats', '--no-stream', '--format', '{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}|{{.MemPerc}}']' timed out after 15 seconds"
+  ],
+  "passed": false,
+  "query_mix_target": {
+    "facility_summary_percent": 30,
+    "hot_summary_percent": 70
+  },
+  "queue_drain": {
+    "drained": true,
+    "last_snapshot": {
+      "ack_pending": 0,
+      "bytes": 4962562,
+      "consumers": 5,
+      "experiment": "E3-concurrent-users",
+      "messages": 11625,
+      "pending": 0,
+      "stream_names": [
+        "VACCINATION_P0",
+        "REJECTED_RECORDS",
+        "TEMPERATURE",
+        "VACCINATION_P2",
+        "VACCINATION_P1"
+      ],
+      "streams": 5,
+      "timestamp": "2026-12-01T20:34:36.300172+00:00"
+    },
+    "wait_seconds": 10.16
+  },
+  "queue_observations": {
+    "messages_first_sample": 11625,
+    "messages_last_sample": 11625,
+    "peak_ack_pending_messages": 0,
+    "peak_pending_messages": 0,
+    "samples": 10
+  },
+  "reader_mix": {
+    "dashboard_facility": 179,
+    "dashboard_hot": 412
+  },
+  "reconciliation": {
+    "acknowledged_ids": 0,
+    "expected_rejected_ids": [],
+    "experiment": "E3-concurrent-users",
+    "logical_duplicate_groups": [],
+    "lost_ids": [],
+    "pending_ids": [],
+    "phantom_ids": [],
+    "reconciliation_passed": true,
+    "sent_ids": 331,
+    "stored_ids": 0,
+    "unacknowledged_but_stored_ids": [],
+    "unexpected_rejected_ids": []
+  },
+  "records_per_second": {
+    "temperatures": 0.0,
+    "vaccinations": 0.0
+  },
+  "resource_use": {
+    "nidh-api-https": {
+      "mean_cpu_percent": 28.29,
+      "memory_at_peak_percent": "21.82MiB / 7.662GiB",
+      "peak_cpu_percent": 116.6,
+      "peak_memory_percent": 0.28,
+      "samples": 5
+    },
+    "nidh-dashboard": {
+      "mean_cpu_percent": 1.1,
+      "memory_at_peak_percent": "123MiB / 384MiB",
+      "peak_cpu_percent": 1.86,
+      "peak_memory_percent": 32.02,
+      "samples": 5
+    },
+    "nidh-db1": {
+      "mean_cpu_percent": 115.3,
+      "memory_at_peak_percent": "434.4MiB / 768MiB",
+      "peak_cpu_percent": 307.09,
+      "peak_memory_percent": 56.57,
+      "samples": 5
+    },
+    "nidh-db2": {
+      "mean_cpu_percent": 204.02,
+      "memory_at_peak_percent": "555.2MiB / 768MiB",
+      "peak_cpu_percent": 369.19,
+      "peak_memory_percent": 72.29,
+      "samples": 5
+    },
+    "nidh-db3": {
+      "mean_cpu_percent": 168.68,
+      "memory_at_peak_percent": "515.9MiB / 768MiB",
+      "peak_cpu_percent": 348.28,
+      "peak_memory_percent": 67.18,
+      "samples": 5
+    },
+    "nidh-grafana": {
+      "mean_cpu_percent": 0.16,
+      "memory_at_peak_percent": "53.19MiB / 256MiB",
+      "peak_cpu_percent": 0.31,
+      "peak_memory_percent": 20.78,
+      "samples": 5
+    },
+    "nidh-ingestion-api": {
+      "mean_cpu_percent": 0.59,
+      "memory_at_peak_percent": "44.38MiB / 256MiB",
+      "peak_cpu_percent": 1.75,
+      "peak_memory_percent": 17.33,
+      "samples": 5
+    },
+    "nidh-nats1": {
+      "mean_cpu_percent": 1.79,
+      "memory_at_peak_percent": "10.55MiB / 256MiB",
+      "peak_cpu_percent": 3.26,
+      "peak_memory_percent": 4.12,
+      "samples": 5
+    },
+    "nidh-nats2": {
+      "mean_cpu_percent": 3.19,
+      "memory_at_peak_percent": "22.04MiB / 256MiB",
+      "peak_cpu_percent": 5.83,
+      "peak_memory_percent": 8.61,
+      "samples": 5
+    },
+    "nidh-nats3": {
+      "mean_cpu_percent": 2.26,
+      "memory_at_peak_percent": "19.67MiB / 256MiB",
+      "peak_cpu_percent": 3.52,
+      "peak_memory_percent": 7.68,
+      "samples": 5
+    },
+    "nidh-prometheus": {
+      "mean_cpu_percent": 2.75,
+      "memory_at_peak_percent": "143.2MiB / 256MiB",
+      "peak_cpu_percent": 13.1,
+      "peak_memory_percent": 55.95,
+      "samples": 5
+    },
+    "nidh-prototype-db-lb-1": {
+      "mean_cpu_percent": 0.1,
+      "memory_at_peak_percent": "75.05MiB / 7.662GiB",
+      "peak_cpu_percent": 0.23,
+      "peak_memory_percent": 0.96,
+      "samples": 5
+    },
+    "nidh-prototype-redis-1": {
+      "mean_cpu_percent": 3.38,
+      "memory_at_peak_percent": "5.059MiB / 256MiB",
+      "peak_cpu_percent": 9.02,
+      "peak_memory_percent": 1.98,
+      "samples": 5
+    },
+    "nidh-temperature-processor": {
+      "mean_cpu_percent": 0.79,
+      "memory_at_peak_percent": "21.7MiB / 256MiB",
+      "peak_cpu_percent": 2.96,
+      "peak_memory_percent": 8.48,
+      "samples": 5
+    },
+    "nidh-vaccination-processor": {
+      "mean_cpu_percent": 0.21,
+      "memory_at_peak_percent": "20.73MiB / 256MiB",
+      "peak_cpu_percent": 0.59,
+      "peak_memory_percent": 8.1,
+      "samples": 5
+    }
+  },
+  "saturated": false,
+  "saturation_reason": null,
+  "scale_divisor": 20,
+  "scheduled_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "scheduled_seconds": 10,
+  "target_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "vaccinations_generated": 305,
+  "virtual_users": 200
+}

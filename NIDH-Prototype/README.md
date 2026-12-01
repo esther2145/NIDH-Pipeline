@@ -112,6 +112,26 @@ Run the 20-iteration post-acknowledgement durability and reconciliation test:
 python .\generator\reconcile.py
 ```
 
+Reproduce the worker-side rejected-record cases (three logical vaccination
+duplicates and three conflicting temperature payloads):
+
+```powershell
+python .\generator\rejection_replay.py --confirm-write
+```
+
+This integration test requires the dependencies above, a running API,
+CockroachDB, and JetStream, plus `NIDH_CA_BUNDLE` set to the Caddy root
+certificate. It sends vaccinations through the API and publishes temperature
+conflict pairs directly to JetStream because the API derives temperature record
+IDs from each payload. It waits for the expected worker statuses and SQL
+rejection reasons, then saves an event log and JSON result under
+`evidence\rejections`. The synthetic records and rejection rows are retained;
+the test does not delete data.
+
+The workers store rejected records in CockroachDB's `rejected_records` table.
+The `REJECTED_RECORDS` JetStream stream is not wired as a rejection sink, so
+its message count is not expected to increase during this test.
+
 Verify reader-role boundaries and run a bounded workload check:
 
 ```powershell
@@ -148,6 +168,14 @@ it does not simulate loss of the Docker host, site, or region.
 
 Each reconciliation run writes new synthetic vaccination records to the
 persistent local database; it does not clean them up.
+
+The rejection table's columns in an existing database may differ from
+`database\init.sql`: the current DDL declares `rejection_id` and `received_at`,
+while the inspected local database has `reject_id` and `rejected_at`.
+`CREATE TABLE IF NOT EXISTS` does not rename columns on an existing table.
+Workers insert only `record_data` and `rejection_reason`, allowing either
+schema's generated ID and timestamp defaults to work; this is schema drift,
+not the reason the JetStream stream is empty.
 
 This test requires Docker Compose, a running stack, Python dependencies from
 `generator\requirements.txt`, and `NIDH_CA_BUNDLE` as described above. All
