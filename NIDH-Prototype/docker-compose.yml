@@ -1,0 +1,279 @@
+services:
+  nats1:
+    image: nats:2.11-alpine
+    container_name: nidh-nats1
+    command:
+      - "--name=nidh-nats1"
+      - "--jetstream"
+      - "--store_dir=/data"
+      - "--port=4222"
+      - "--http_port=8222"
+      - "--cluster_name=NIDH"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats2:6222,nats://nats3:6222"
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    volumes:
+      - nats1_data:/data
+    mem_limit: 256m
+    restart: unless-stopped
+
+  nats2:
+    image: nats:2.11-alpine
+    container_name: nidh-nats2
+    command:
+      - "--name=nidh-nats2"
+      - "--jetstream"
+      - "--store_dir=/data"
+      - "--port=4222"
+      - "--http_port=8222"
+      - "--cluster_name=NIDH"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats1:6222,nats://nats3:6222"
+    volumes:
+      - nats2_data:/data
+    mem_limit: 256m
+    restart: unless-stopped
+
+  nats3:
+    image: nats:2.11-alpine
+    container_name: nidh-nats3
+    command:
+      - "--name=nidh-nats3"
+      - "--jetstream"
+      - "--store_dir=/data"
+      - "--port=4222"
+      - "--http_port=8222"
+      - "--cluster_name=NIDH"
+      - "--cluster=nats://0.0.0.0:6222"
+      - "--routes=nats://nats1:6222,nats://nats2:6222"
+    volumes:
+      - nats3_data:/data
+    mem_limit: 256m
+    restart: unless-stopped
+
+  nats-init:
+    build: ./api
+    command: ["python", "init_streams.py"]
+    environment:
+      NATS_SERVERS: "nats://nats1:4222,nats://nats2:4222,nats://nats3:4222"
+    depends_on:
+      - nats1
+      - nats2
+      - nats3
+    restart: "no"
+
+  db1:
+    image: cockroachdb/cockroach:v24.3.13
+    container_name: nidh-db1
+    command:
+      - start
+      - --insecure
+      - --join=db1:26257,db2:26257,db3:26257
+      - --listen-addr=0.0.0.0:26257
+      - --advertise-addr=db1:26257
+      - --http-addr=0.0.0.0:8080
+      - --cache=128MiB
+      - --max-sql-memory=128MiB
+    ports:
+      - "127.0.0.1:26257:26257"
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - db1-data:/cockroach/cockroach-data
+    restart: unless-stopped
+    mem_limit: 768m
+
+  db2:
+    image: cockroachdb/cockroach:v24.3.13
+    container_name: nidh-db2
+    command:
+      - start
+      - --insecure
+      - --join=db1:26257,db2:26257,db3:26257
+      - --listen-addr=0.0.0.0:26257
+      - --advertise-addr=db2:26257
+      - --http-addr=0.0.0.0:8080
+      - --cache=128MiB
+      - --max-sql-memory=128MiB
+    volumes:
+      - db2-data:/cockroach/cockroach-data
+    restart: unless-stopped
+    mem_limit: 768m
+
+  db3:
+    image: cockroachdb/cockroach:v24.3.13
+    container_name: nidh-db3
+    command:
+      - start
+      - --insecure
+      - --join=db1:26257,db2:26257,db3:26257
+      - --listen-addr=0.0.0.0:26257
+      - --advertise-addr=db3:26257
+      - --http-addr=0.0.0.0:8080
+      - --cache=128MiB
+      - --max-sql-memory=128MiB
+    volumes:
+      - db3-data:/cockroach/cockroach-data
+    restart: unless-stopped
+    mem_limit: 768m
+
+  db-cluster-init:
+    image: cockroachdb/cockroach:v24.3.13
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        until cockroach init --insecure --host=db1:26257; do
+          if cockroach sql --insecure --host=db1:26257 -e "SELECT 1" >/dev/null 2>&1; then
+            exit 0
+          fi
+          sleep 2
+        done
+    depends_on:
+      - db1
+      - db2
+      - db3
+    restart: "no"
+
+  db-schema:
+    image: cockroachdb/cockroach:v24.3.13
+    command:
+      - sql
+      - --insecure
+      - --host=db1:26257
+      - --file=/schema/init.sql
+    volumes:
+      - ./database/init.sql:/schema/init.sql:ro
+    depends_on:
+      db-cluster-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  db-lb:
+    image: haproxy:3.0-alpine
+    volumes:
+      - ./database/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - db1
+      - db2
+      - db3
+    restart: unless-stopped
+
+  ingestion-api:
+    build: ./api
+    container_name: nidh-ingestion-api
+    environment:
+      NATS_SERVERS: "nats://nats1:4222,nats://nats2:4222,nats://nats3:4222"
+      DB_URL: postgresql://root@db-lb:26257/nidh
+      NIDH_DISTRICT_READER_USERNAME: ${NIDH_DISTRICT_READER_USERNAME:-district-reader-demo}
+      NIDH_DISTRICT_READER_PASSWORD: ${NIDH_DISTRICT_READER_PASSWORD:-district-demo-only}
+      NIDH_DISTRICT_READER_DISTRICT: ${NIDH_DISTRICT_READER_DISTRICT:-Kampala}
+      NIDH_NATIONAL_ANALYST_USERNAME: ${NIDH_NATIONAL_ANALYST_USERNAME:-national-analyst-demo}
+      NIDH_NATIONAL_ANALYST_PASSWORD: ${NIDH_NATIONAL_ANALYST_PASSWORD:-analyst-demo-only}
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      db-schema:
+        condition: service_completed_successfully
+      db-lb:
+        condition: service_started
+    restart: unless-stopped
+    mem_limit: 256m
+
+  vaccination-processor:
+    build: ./workers
+    container_name: nidh-vaccination-processor
+    environment:
+      NATS_URL: nats://nats1:4222,nats://nats2:4222,nats://nats3:4222
+      DB_URL: postgresql://root@db-lb:26257/nidh
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      db-schema:
+        condition: service_completed_successfully
+      db-lb:
+        condition: service_started
+    restart: unless-stopped
+    mem_limit: 256m
+
+  temperature-processor:
+    build: ./workers
+    container_name: nidh-temperature-processor
+    command: ["python", "-u", "temperature_processor.py"]
+    environment:
+      NATS_URL: nats://nats1:4222,nats://nats2:4222,nats://nats3:4222
+      DB_URL: postgresql://root@db-lb:26257/nidh
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      db-schema:
+        condition: service_completed_successfully
+      db-lb:
+        condition: service_started
+    restart: unless-stopped
+    mem_limit: 256m
+
+  dashboard:
+    build: ./dashboard
+    container_name: nidh-dashboard
+    environment:
+      API_URL: http://ingestion-api:8000
+      NIDH_DASHBOARD_USERNAME: ${NIDH_NATIONAL_ANALYST_USERNAME:-national-analyst-demo}
+      NIDH_DASHBOARD_PASSWORD: ${NIDH_NATIONAL_ANALYST_PASSWORD:-analyst-demo-only}
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - ingestion-api
+    restart: unless-stopped
+    mem_limit: 384m
+
+  api-https:
+    image: caddy:2.9-alpine
+    container_name: nidh-api-https
+    ports:
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - ingestion-api
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: nidh-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - ingestion-api
+    restart: unless-stopped
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: nidh-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-demo-only-change-me}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  nats1_data:
+  nats2_data:
+  nats3_data:
+  db1-data:
+  db2-data:
+  db3-data:
+  grafana-data:
+  caddy-data:
+  caddy-config:

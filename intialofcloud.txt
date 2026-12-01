@@ -1,0 +1,1606 @@
+Windows PowerShell 5.1
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam> mkdir NIDH-Prototype
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d-----        11/24/2026   3:28 PM                NIDH-Prototyp
+                                                  e
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam> cd NIDH-Prototype
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> mkdir api, workers, database, generator, dashboard, monitoring, docs
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d-----        11/24/2026   3:29 PM                api
+d-----        11/24/2026   3:29 PM                workers
+d-----        11/24/2026   3:29 PM                database
+d-----        11/24/2026   3:29 PM                generator
+d-----        11/24/2026   3:29 PM                dashboard
+d-----        11/24/2026   3:29 PM                monitoring
+d-----        11/24/2026   3:29 PM                docs
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item docker-compose.yml
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   3:29 PM              0 docker-compos
+                                                  e.yml
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item .env
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   3:29 PM              0 .env
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item .gitignore
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   3:29 PM              0 .gitignore
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item README.md
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   3:29 PM              0 README.md
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item CONTRIBUTIONS.md
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   3:29 PM              0 CONTRIBUTIONS
+                                                  .md
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item THIRD_PARTY.md
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   3:29 PM              0 THIRD_PARTY.m
+                                                  d
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker --version
+Docker version 29.6.1, build 8900f1d
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose version
+Docker Compose version v5.2.0
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker info
+Client:
+ Version:    29.6.1
+ Context:    desktop-linux
+ Debug Mode: false
+ Plugins:
+  agent: Docker AI Agent Runner (Docker Inc.)
+    Version:  v1.88.1
+    Path:     C:\Program Files\Docker\cli-plugins\docker-agent.exe
+  ai: Docker AI Agent - Ask Gordon (Docker Inc.)
+    Version:  v1.27.0
+    Path:     C:\Program Files\Docker\cli-plugins\docker-ai.exe
+  buildx: Docker Buildx (Docker Inc.)
+    Version:  v0.35.0-desktop.2
+    Path:     C:\Program Files\Docker\cli-plugins\docker-buildx.exe
+  compose: Docker Compose (Docker Inc.)
+    Version:  v5.2.0
+    Path:     C:\Program Files\Docker\cli-plugins\docker-compose.exe
+  debug: Get a shell into any image or container (Docker Inc.)
+    Version:  0.0.47
+    Path:     C:\Program Files\Docker\cli-plugins\docker-debug.exe
+  desktop: Docker Desktop commands (Docker Inc.)
+    Version:  v0.4.1
+    Path:     C:\Program Files\Docker\cli-plugins\docker-desktop.exe
+  dhi: CLI for managing Docker Hardened Images (Docker Inc.)
+    Version:  v0.0.5
+    Path:     C:\Program Files\Docker\cli-plugins\docker-dhi.exe
+  extension: Manages Docker extensions (Docker Inc.)
+    Version:  v0.2.31
+    Path:     C:\Program Files\Docker\cli-plugins\docker-extension.exe
+  init: Creates Docker-related starter files for your project (Docker Inc.)
+    Version:  v1.4.0
+    Path:     C:\Program Files\Docker\cli-plugins\docker-init.exe
+  mcp: Docker MCP Plugin (Docker Inc.)
+    Version:  v0.43.1
+    Path:     C:\Program Files\Docker\cli-plugins\docker-mcp.exe
+  model: Docker Model Runner (Docker Inc.)
+    Version:  v1.2.5
+    Path:     C:\Program Files\Docker\cli-plugins\docker-model.exe
+  offload: Docker Offload (Docker Inc.)
+    Version:  v0.6.7
+    Path:     C:\Program Files\Docker\cli-plugins\docker-offload.exe
+  pass: Docker Pass Secrets Manager Plugin (beta) (Docker Inc.)
+    Version:  v0.1.5
+    Path:     C:\Program Files\Docker\cli-plugins\docker-pass.exe
+  sandbox: "docker sandbox" is deprecated, use Docker Sandboxes instead (Docker Inc.)
+    Version:  v0.13.0
+    Path:     C:\Program Files\Docker\cli-plugins\docker-sandbox.exe
+  scout: Docker Scout (Docker Inc.)
+    Version:  v1.22.0
+    Path:     C:\Program Files\Docker\cli-plugins\docker-scout.exe
+
+Server:
+ Containers: 13
+  Running: 9
+  Paused: 0
+  Stopped: 4
+ Images: 12
+ Server Version: 29.6.1
+ Storage Driver: overlayfs
+  driver-type: io.containerd.snapshotter.v1
+ Logging Driver: json-file
+ Cgroup Driver: cgroupfs
+ Cgroup Version: 2
+ Plugins:
+  Volume: local
+  Network: bridge host ipvlan macvlan null overlay
+  Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+ CDI spec directories:
+  /etc/cdi
+  /var/run/cdi
+ Discovered Devices:
+  cdi: docker.com/gpu=webgpu
+ Swarm: inactive
+ Runtimes: io.containerd.runc.v2 nvidia runc
+ Default Runtime: runc
+ Init Binary: docker-init
+ containerd version: e53c7c1516c3b2bff98eb76f1f4117477e6f4e66
+ runc version: v1.3.6-0-g491b69ba
+ init version: de40ad0
+ Security Options:
+  seccomp
+   Profile: builtin
+  cgroupns
+ Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+ Operating System: Docker Desktop (containerized)
+ OSType: linux
+ Architecture: x86_64
+ CPUs: 8
+ Total Memory: 7.662GiB
+ Name: docker-desktop
+ ID: 818bf8ab-44e3-4942-8d47-4e6eef27a00b
+ Docker Root Dir: /var/lib/docker
+ Debug Mode: false
+ HTTP Proxy: http.docker.internal:3128
+ HTTPS Proxy: http.docker.internal:3128
+ No Proxy: hubproxy.docker.internal
+ Labels:
+  com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+ Experimental: false
+ Insecure Registries:
+  hubproxy.docker.internal:5555
+  ::1/128
+  127.0.0.0/8
+ Live Restore Enabled: false
+ Firewall Backend: iptables
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker ps
+CONTAINER ID   IMAGE                    COMMAND                  CREATED        STATUS                 PORTS       NAMES
+c006f5417dc6   taxpal-tax-search        "uvicorn tax_search_…"   3 months ago   Up 5 hours (healthy)   0.0.0.0:8001->8001/tcp, [::]:8001->8001/tcp     taxpal-tax-search
+40e05c5a314d   chromadb/chroma:1.5.9    "dumb-init -- chroma…"   3 months ago   Up 5 hours             0.0.0.0:18000->8000/tcp, [::]:18000->8000/tcp   taxpal-chroma
+266bb9ca64ad   taxpal-graph-search      "uvicorn graph_rag_s…"   3 months ago   Up 5 hours (healthy)   0.0.0.0:8002->8002/tcp, [::]:8002->8002/tcp     taxpal-graph-search
+2bc6d22a902f   pgvector/pgvector:pg16   "docker-entrypoint.s…"   3 months ago   Up 5 hours (healthy)   0.0.0.0:15432->5432/tcp, [::]:15432->5432/tcp   taxpal-postgres
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker stats --no-stream
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O         PIDS
+c006f5417dc6   taxpal-tax-search     0.19%     1.961GiB / 7.662GiB   25.59%    135kB / 251kB    3.05GB / 16.4kB   26
+40e05c5a314d   taxpal-chroma         0.00%     30.25MiB / 7.662GiB   0.39%     243kB / 89.8kB   74.7MB / 459kB    20
+266bb9ca64ad   taxpal-graph-search   0.22%     84.7MiB / 7.662GiB    1.08%     1.9kB / 126B     192MB / 0B        10
+2bc6d22a902f   taxpal-postgres       0.00%     45.3MiB / 7.662GiB    0.58%     2.06kB / 126B    69.2MB / 315kB    6
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> mkdir broker
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d-----        11/24/2026   3:40 PM                broker
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d
+[+] up 11/11
+ ✔ Image nats:2.11-alpine           Pulled                 16.2s
+ ✔ Network nidh-prototype_default   Created                 0.2s
+ ✔ Volume nidh-prototype_nats2_data Created                 0.1s
+ ✔ Volume nidh-prototype_nats1_data Created                 0.0s
+ ✔ Container nidh-nats2             Started                 2.0s
+ ✔ Container nidh-nats1             Started                 1.5s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker ps
+CONTAINER ID   IMAGE                    COMMAND                  CREATED              STATUS                          PORTS                      NAMES
+7a44967e7ac9   nats:2.11-alpine         "docker-entrypoint.s…"   About a minute ago   Restarting (1) 13 seconds ago                      nidh-nats2
+2a3e3e16dc89   nats:2.11-alpine         "docker-entrypoint.s…"   About a minute ago   Restarting (1) 12 seconds ago                      nidh-nats1
+c006f5417dc6   taxpal-tax-search        "uvicorn tax_search_…"   3 months ago         Up 5 hours (healthy)            0.0.0.0:8001->8001/tcp, [::]:8001->8001/tcp     taxpal-tax-search
+40e05c5a314d   chromadb/chroma:1.5.9    "dumb-init -- chroma…"   3 months ago         Up 5 hours                      0.0.0.0:18000->8000/tcp, [::]:18000->8000/tcp   taxpal-chroma
+266bb9ca64ad   taxpal-graph-search      "uvicorn graph_rag_s…"   3 months ago         Up 5 hours (healthy)            0.0.0.0:8002->8002/tcp, [::]:8002->8002/tcp     taxpal-graph-search
+2bc6d22a902f   pgvector/pgvector:pg16   "docker-entrypoint.s…"   3 months ago         Up 5 hours (healthy)            0.0.0.0:15432->5432/tcp, [::]:15432->5432/tcp   taxpal-postgres
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-nats1
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-nats2
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+nats-server: jetstream cluster requires `server_name` to be set
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose down
+[+] down 3/3
+ ✔ Container nidh-nats2           Removed                   0.1s
+ ✔ Container nidh-nats1           Removed                   0.1s
+ ✔ Network nidh-prototype_default Removed                   0.2s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d
+[+] up 3/3
+ ✔ Network nidh-prototype_default Created                   0.1s
+ ✔ Container nidh-nats2           Started                   1.2s
+ ✔ Container nidh-nats1           Started                   1.6s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-nats1
+[1] 2026/11/24 13:07:39.263679 [INF] Starting nats-server
+[1] 2026/11/24 13:07:39.263862 [INF]   Version:  2.11.17
+[1] 2026/11/24 13:07:39.263872 [INF]   Git:      [0f192db]
+[1] 2026/11/24 13:07:39.263876 [INF]   Cluster:  NIDH
+[1] 2026/11/24 13:07:39.263880 [INF]   Name:     nidh-nats1
+[1] 2026/11/24 13:07:39.263887 [INF]   Node:     0bGYaVBa
+[1] 2026/11/24 13:07:39.263890 [INF]   ID:       NAEBMPKSQS6KMTSPWVSVI5BE6TK56WAR2AI7PV66RASAOS4BCYOPVHI2
+[1] 2026/11/24 13:07:39.279001 [INF] Starting http monitor on 0.0.0.0:8222
+[1] 2026/11/24 13:07:39.279431 [INF] Starting JetStream
+[1] 2026/11/24 13:07:39.281210 [INF]     _ ___ _____ ___ _____ ___ ___   _   __  __
+[1] 2026/11/24 13:07:39.281308 [INF]  _ | | __|_   _/ __|_   _| _ \ __| /_\ |  \/  |
+[1] 2026/11/24 13:07:39.281316 [INF] | || | _|  | | \__ \ | | |   / _| / _ \| |\/| |
+[1] 2026/11/24 13:07:39.281318 [INF]  \__/|___| |_| |___/ |_| |_|_\___/_/ \_\_|  |_|
+[1] 2026/11/24 13:07:39.281321 [INF]
+[1] 2026/11/24 13:07:39.281324 [INF]          https://docs.nats.io/jetstream
+[1] 2026/11/24 13:07:39.281327 [INF]
+[1] 2026/11/24 13:07:39.281329 [INF] ---------------- JETSTREAM ----------------
+[1] 2026/11/24 13:07:39.281340 [INF]   Max Memory:      5.75 GB
+[1] 2026/11/24 13:07:39.281345 [INF]   Max Storage:     678.62 GB
+[1] 2026/11/24 13:07:39.281349 [INF]   Store Directory: "/data/jetstream"
+[1] 2026/11/24 13:07:39.281352 [INF]   API Level:       1
+[1] 2026/11/24 13:07:39.281356 [INF] -------------------------------------------
+[1] 2026/11/24 13:07:39.284279 [INF] Starting JetStream cluster
+[1] 2026/11/24 13:07:39.284347 [INF] Creating JetStream metadata controller
+[1] 2026/11/24 13:07:39.299076 [INF] JetStream cluster bootstrapping
+[1] 2026/11/24 13:07:39.345807 [INF] Took 66.350386ms to start JetStream
+[1] 2026/11/24 13:07:39.346110 [INF] Listening for client connections on 0.0.0.0:4222
+[1] 2026/11/24 13:07:39.346641 [INF] Server is ready
+[1] 2026/11/24 13:07:39.346944 [INF] Cluster name is NIDH
+[1] 2026/11/24 13:07:39.347160 [INF] Listening for route connections on 0.0.0.0:6222
+[1] 2026/11/24 13:07:39.351102 [INF] 172.21.0.2:6222 - rid:8 - Route connection created
+[1] 2026/11/24 13:07:39.352523 [INF] 172.21.0.2:6222 - rid:9 - Route connection created
+[1] 2026/11/24 13:07:39.356456 [INF] 172.21.0.2:6222 - rid:10 - Route connection created
+[1] 2026/11/24 13:07:39.360493 [INF] 172.21.0.2:6222 - rid:11 - Route connection created
+[1] 2026/11/24 13:07:39.447988 [WRN] Waiting for routing to be established...
+[1] 2026/11/24 13:07:39.448189 [WRN] JetStream has not established contact with a meta leader
+[1] 2026/11/24 13:07:39.584450 [INF] JetStream cluster new metadata leader: nidh-nats2/NIDH
+[1] 2026/11/24 13:07:40.039317 [INF] 172.21.0.2:44788 - rid:12 - Route connection created
+[1] 2026/11/24 13:07:40.039425 [INF] 172.21.0.2:44784 - rid:13 - Route connection created
+[1] 2026/11/24 13:07:40.040076 [INF] 172.21.0.2:44788 - rid:12 - Router connection closed: Client Closed
+[1] 2026/11/24 13:07:40.040205 [INF] 172.21.0.2:44784 - rid:13 - Router connection closed: Client Closed
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-nats2
+[1] 2026/11/24 13:07:38.824978 [INF] Starting nats-server
+[1] 2026/11/24 13:07:38.825243 [INF]   Version:  2.11.17
+[1] 2026/11/24 13:07:38.825253 [INF]   Git:      [0f192db]
+[1] 2026/11/24 13:07:38.825258 [INF]   Cluster:  NIDH
+[1] 2026/11/24 13:07:38.825261 [INF]   Name:     nidh-nats2
+[1] 2026/11/24 13:07:38.825269 [INF]   Node:     DGOLC8za
+[1] 2026/11/24 13:07:38.825323 [INF]   ID:       NDGWT4Y5GVVDKMXO7C2W7W2O6HD4JM6XCJD4IHZFYISQGSBSQ3DC2FMM
+[1] 2026/11/24 13:07:38.950209 [INF] Starting http monitor on 0.0.0.0:8222
+[1] 2026/11/24 13:07:38.950661 [INF] Starting JetStream
+[1] 2026/11/24 13:07:38.952364 [INF]     _ ___ _____ ___ _____ ___ ___   _   __  __
+[1] 2026/11/24 13:07:38.952441 [INF]  _ | | __|_   _/ __|_   _| _ \ __| /_\ |  \/  |
+[1] 2026/11/24 13:07:38.952448 [INF] | || | _|  | | \__ \ | | |   / _| / _ \| |\/| |
+[1] 2026/11/24 13:07:38.952450 [INF]  \__/|___| |_| |___/ |_| |_|_\___/_/ \_\_|  |_|
+[1] 2026/11/24 13:07:38.952453 [INF]
+[1] 2026/11/24 13:07:38.952455 [INF]          https://docs.nats.io/jetstream
+[1] 2026/11/24 13:07:38.952458 [INF]
+[1] 2026/11/24 13:07:38.952460 [INF] ---------------- JETSTREAM ----------------
+[1] 2026/11/24 13:07:38.952471 [INF]   Max Memory:      5.75 GB
+[1] 2026/11/24 13:07:38.952475 [INF]   Max Storage:     678.62 GB
+[1] 2026/11/24 13:07:38.952478 [INF]   Store Directory: "/data/jetstream"
+[1] 2026/11/24 13:07:38.952481 [INF]   API Level:       1
+[1] 2026/11/24 13:07:38.952484 [INF] -------------------------------------------
+[1] 2026/11/24 13:07:38.957358 [INF] Starting JetStream cluster
+[1] 2026/11/24 13:07:38.957427 [INF] Creating JetStream metadata controller
+[1] 2026/11/24 13:07:38.974214 [INF] JetStream cluster bootstrapping
+[1] 2026/11/24 13:07:39.019678 [INF] Took 69.000658ms to start JetStream
+[1] 2026/11/24 13:07:39.020067 [INF] Listening for client connections on 0.0.0.0:4222
+[1] 2026/11/24 13:07:39.020447 [INF] Server is ready
+[1] 2026/11/24 13:07:39.020869 [INF] Cluster name is NIDH
+[1] 2026/11/24 13:07:39.025361 [INF] Listening for route connections on 0.0.0.0:6222
+[1] 2026/11/24 13:07:39.036244 [ERR] Error trying to connect to route (attempt 1): dial tcp 172.21.0.3:6222: connect: connection refused
+[1] 2026/11/24 13:07:39.036240 [ERR] Error trying to connect to route (attempt 1): dial tcp 172.21.0.3:6222: connect: connection refused
+[1] 2026/11/24 13:07:39.123406 [WRN] Waiting for routing to be established...
+[1] 2026/11/24 13:07:39.351621 [INF] 172.21.0.3:35956 - rid:8 - Route connection created
+[1] 2026/11/24 13:07:39.352730 [INF] 172.21.0.3:35960 - rid:9 - Route connection created
+[1] 2026/11/24 13:07:39.356583 [INF] 172.21.0.3:35974 - rid:10 - Route connection created
+[1] 2026/11/24 13:07:39.360560 [INF] 172.21.0.3:35976 - rid:11 - Route connection created
+[1] 2026/11/24 13:07:39.427374 [WRN] JetStream has not established contact with a meta leader
+[1] 2026/11/24 13:07:39.611781 [INF] Self is new JetStream cluster metadata leader
+[1] 2026/11/24 13:07:40.039199 [INF] 172.21.0.3:6222 - rid:12 - Route connection created
+[1] 2026/11/24 13:07:40.039225 [INF] 172.21.0.3:6222 - rid:13 - Route connection created
+[1] 2026/11/24 13:07:40.039765 [INF] 172.21.0.3:6222 - rid:13 - Router connection closed: Duplicate Route
+[1] 2026/11/24 13:07:40.039888 [INF] 172.21.0.3:6222 - rid:12 - Router connection closed: Duplicate Route
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-nats1 --tail 15
+[1] 2026/11/24 13:07:39.346110 [INF] Listening for client connections on 0.0.0.0:4222
+[1] 2026/11/24 13:07:39.346641 [INF] Server is ready
+[1] 2026/11/24 13:07:39.346944 [INF] Cluster name is NIDH
+[1] 2026/11/24 13:07:39.347160 [INF] Listening for route connections on 0.0.0.0:6222
+[1] 2026/11/24 13:07:39.351102 [INF] 172.21.0.2:6222 - rid:8 - Route connection created
+[1] 2026/11/24 13:07:39.352523 [INF] 172.21.0.2:6222 - rid:9 - Route connection created
+[1] 2026/11/24 13:07:39.356456 [INF] 172.21.0.2:6222 - rid:10 - Route connection created
+[1] 2026/11/24 13:07:39.360493 [INF] 172.21.0.2:6222 - rid:11 - Route connection created
+[1] 2026/11/24 13:07:39.447988 [WRN] Waiting for routing to be established...
+[1] 2026/11/24 13:07:39.448189 [WRN] JetStream has not established contact with a meta leader
+[1] 2026/11/24 13:07:39.584450 [INF] JetStream cluster new metadata leader: nidh-nats2/NIDH
+[1] 2026/11/24 13:07:40.039317 [INF] 172.21.0.2:44788 - rid:12 - Route connection created
+[1] 2026/11/24 13:07:40.039425 [INF] 172.21.0.2:44784 - rid:13 - Route connection created
+[1] 2026/11/24 13:07:40.040076 [INF] 172.21.0.2:44788 - rid:12 - Router connection closed: Client Closed
+[1] 2026/11/24 13:07:40.040205 [INF] 172.21.0.2:44784 - rid:13 - Router connection closed: Client Closed
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-nats2 --tail 15
+[1] 2026/11/24 13:07:39.020869 [INF] Cluster name is NIDH
+[1] 2026/11/24 13:07:39.025361 [INF] Listening for route connections on 0.0.0.0:6222
+[1] 2026/11/24 13:07:39.036244 [ERR] Error trying to connect to route (attempt 1): dial tcp 172.21.0.3:6222: connect: connection refused
+[1] 2026/11/24 13:07:39.036240 [ERR] Error trying to connect to route (attempt 1): dial tcp 172.21.0.3:6222: connect: connection refused
+[1] 2026/11/24 13:07:39.123406 [WRN] Waiting for routing to be established...
+[1] 2026/11/24 13:07:39.351621 [INF] 172.21.0.3:35956 - rid:8 - Route connection created
+[1] 2026/11/24 13:07:39.352730 [INF] 172.21.0.3:35960 - rid:9 - Route connection created
+[1] 2026/11/24 13:07:39.356583 [INF] 172.21.0.3:35974 - rid:10 - Route connection created
+[1] 2026/11/24 13:07:39.360560 [INF] 172.21.0.3:35976 - rid:11 - Route connection created
+[1] 2026/11/24 13:07:39.427374 [WRN] JetStream has not established contact with a meta leader
+[1] 2026/11/24 13:07:39.611781 [INF] Self is new JetStream cluster metadata leader
+[1] 2026/11/24 13:07:40.039199 [INF] 172.21.0.3:6222 - rid:12 - Route connection created
+[1] 2026/11/24 13:07:40.039225 [INF] 172.21.0.3:6222 - rid:13 - Route connection created
+[1] 2026/11/24 13:07:40.039765 [INF] 172.21.0.3:6222 - rid:13 - Router connection closed: Duplicate Route
+[1] 2026/11/24 13:07:40.039888 [INF] 172.21.0.3:6222 - rid:12 - Router connection closed: Duplicate Route
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Invoke-RestMethod http://localhost:8222/routez | ConvertTo-Json -Depth 5
+{
+    "server_id":  "NAEBMPKSQS6KMTSPWVSVI5BE6TK56WAR2AI7PV66RASAOS4BCYOPVHI2",
+    "server_name":  "nidh-nats1",
+    "now":  "2026-11-24T13:20:29.008336167Z",
+    "num_routes":  4,
+    "routes":  [
+                   {
+                       "rid":  9,
+                       "remote_id":  "NDGWT4Y5GVVDKMXO7C2W7W2O6HD4JM6XCJD4IHZFYISQGSBSQ3DC2FMM",
+                       "remote_name":  "nidh-nats2",
+                       "did_solicit":  true,
+                       "is_configured":  true,
+                       "ip":  "172.21.0.2",
+                       "port":  6222,
+                       "start":  "2026-11-24T13:07:39.35239521Z",
+                       "last_activity":  "2026-11-24T13:07:39.353205993Z",
+                       "rtt":  "1.05051ms",
+                       "uptime":  "12m49s",
+                       "idle":  "12m49s",
+                       "pending_size":  0,
+                       "in_msgs":  0,
+                       "out_msgs":  0,
+                       "in_bytes":  0,
+                       "out_bytes":  0,
+                       "subscriptions":  0,
+                       "compression":  "off"
+                   },
+                   {
+                       "rid":  10,
+                       "remote_id":  "NDGWT4Y5GVVDKMXO7C2W7W2O6HD4JM6XCJD4IHZFYISQGSBSQ3DC2FMM",
+                       "remote_name":  "nidh-nats2",
+                       "did_solicit":  true,
+                       "is_configured":  true,
+                       "ip":  "172.21.0.2",
+                       "port":  6222,
+                       "start":  "2026-11-24T13:07:39.356375117Z",
+                       "last_activity":  "2026-11-24T13:07:39.357593242Z",
+                       "rtt":  "709Âµs",
+                       "uptime":  "12m49s",
+                       "idle":  "12m49s",
+                       "pending_size":  0,
+                       "in_msgs":  0,
+                       "out_msgs":  0,
+                       "in_bytes":  0,
+                       "out_bytes":  0,
+                       "subscriptions":  0,
+                       "compression":  "off"
+                   },
+                   {
+                       "rid":  11,
+                       "remote_id":  "NDGWT4Y5GVVDKMXO7C2W7W2O6HD4JM6XCJD4IHZFYISQGSBSQ3DC2FMM",
+                       "remote_name":  "nidh-nats2",
+                       "did_solicit":  true,
+                       "is_configured":  true,
+                       "ip":  "172.21.0.2",
+                       "port":  6222,
+                       "start":  "2026-11-24T13:07:39.360371226Z",
+                       "last_activity":  "2026-11-24T13:07:39.361009891Z",
+                       "rtt":  "810Âµs",
+                       "uptime":  "12m49s",
+                       "idle":  "12m49s",
+                       "pending_size":  0,
+                       "in_msgs":  0,
+                       "out_msgs":  0,
+                       "in_bytes":  0,
+                       "out_bytes":  0,
+                       "subscriptions":  0,
+                       "compression":  "off"
+                   },
+                   {
+                       "rid":  8,
+                       "remote_id":  "NDGWT4Y5GVVDKMXO7C2W7W2O6HD4JM6XCJD4IHZFYISQGSBSQ3DC2FMM",
+                       "remote_name":  "nidh-nats2",
+                       "did_solicit":  true,
+                       "is_configured":  true,
+                       "ip":  "172.21.0.2",
+                       "port":  6222,
+                       "start":  "2026-11-24T13:07:39.350775845Z",
+                       "last_activity":  "2026-11-24T13:20:28.505829437Z",
+                       "rtt":  "787Âµs",
+                       "uptime":  "12m49s",
+                       "idle":  "0s",
+                       "pending_size":  0,
+                       "in_msgs":  852,
+                       "out_msgs":  852,
+                       "in_bytes":  143419,
+                       "out_bytes":  124038,
+                       "subscriptions":  68,
+                       "account":  "$SYS",
+                       "compression":  "off"
+                   }
+               ]
+}
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Invoke-RestMethod http://localhost:8222/jsz | ConvertTo-Json -Depth 5
+{
+    "memory":  0,
+    "storage":  0,
+    "reserved_memory":  0,
+    "reserved_storage":  0,
+    "accounts":  1,
+    "ha_assets":  1,
+    "api":  {
+                "level":  1,
+                "total":  0,
+                "errors":  0
+            },
+    "server_id":  "NAEBMPKSQS6KMTSPWVSVI5BE6TK56WAR2AI7PV66RASAOS4BCYOPVHI2",
+    "now":  "2026-11-24T13:21:55.73551528Z",
+    "config":  {
+                   "max_memory":  6170078208,
+                   "max_storage":  728664228864,
+                   "store_dir":  "/data/jetstream",
+                   "sync_interval":  120000000000
+               },
+    "limits":  {
+
+               },
+    "streams":  0,
+    "consumers":  0,
+    "messages":  0,
+    "bytes":  0,
+    "meta_cluster":  {
+                         "name":  "NIDH",
+                         "leader":  "nidh-nats2",
+                         "peer":  "DGOLC8za",
+                         "cluster_size":  2,
+                         "pending":  0,
+                         "snapshot":  {
+                                          "pending_entries":  0,
+                                          "pending_size":  0,
+                                          "last_time":  "0001-01-01T00:00:00Z"
+                                      }
+                     },
+    "total":  1
+}
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> $net = docker inspect nidh-nats1 --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}'
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream add VACCINATION_P0 --subjects "vaccination.p0" --storage file --replicas 2 --defaults
+Unable to find image 'natsio/nats-box:latest' locally
+latest: Pulling from natsio/nats-box
+7b229517ed22: Pull complete
+67c7d6c34f31: Pull complete
+4f4fb700ef54: Pull complete
+d8058c87a1c4: Pull complete
+8683fc6ae895: Pull complete
+cb8b2b96eb9e: Pull complete
+26d4744e02f5: Pull complete
+44136fa355b3: Already exists
+95123ca00895: Download complete
+Digest: sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f
+Status: Downloaded newer image for natsio/nats-box:latest
+Stream VACCINATION_P0 was created
+
+Information for Stream VACCINATION_P0 created 2026-11-24 13:47:52
+
+                     Subjects: vaccination.p0
+                     Replicas: 2
+                      Storage: File
+
+Options:
+
+                    Retention: Limits
+              Acknowledgments: true
+               Discard Policy: Old
+             Duplicate Window: 2m0s
+                   Direct Get: true
+  Allows Atomic Batch Publish: false
+    Allows Fast Batch Publish: false
+              Allows Counters: false
+            Allows Msg Delete: true
+       Allows Per-Message TTL: false
+                 Allows Purge: true
+             Allows Schedules: false
+               Allows Rollups: false
+
+Limits:
+
+             Maximum Messages: unlimited
+          Maximum Per Subject: unlimited
+                Maximum Bytes: unlimited
+                  Maximum Age: unlimited
+         Maximum Message Size: unlimited
+            Maximum Consumers: unlimited
+
+Cluster Information:
+
+                         Name: NIDH
+      Cluster Traffic Account: System Account
+                Cluster Group: S-R2F-ntzdMkoE
+                       Leader: nidh-nats2 (4ms)
+                      Replica: nidh-nats1, current, seen 3ms ago
+
+State:
+
+                 Host Version: 2.11.17
+           Required API Level: 0 hosted at level 1
+                     Messages: 0
+                        Bytes: 0 B
+               First Sequence: 0
+                Last Sequence: 0
+             Active Consumers: 0
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream add VACCINATION_P1 --subjects "vaccination.p1" --storage file --replicas 2 --defaults
+Stream VACCINATION_P1 was created
+
+Information for Stream VACCINATION_P1 created 2026-11-24 13:54:12
+
+                     Subjects: vaccination.p1
+                     Replicas: 2
+                      Storage: File
+
+Options:
+
+                    Retention: Limits
+              Acknowledgments: true
+               Discard Policy: Old
+             Duplicate Window: 2m0s
+                   Direct Get: true
+  Allows Atomic Batch Publish: false
+    Allows Fast Batch Publish: false
+              Allows Counters: false
+            Allows Msg Delete: true
+       Allows Per-Message TTL: false
+                 Allows Purge: true
+             Allows Schedules: false
+               Allows Rollups: false
+
+Limits:
+
+             Maximum Messages: unlimited
+          Maximum Per Subject: unlimited
+                Maximum Bytes: unlimited
+                  Maximum Age: unlimited
+         Maximum Message Size: unlimited
+            Maximum Consumers: unlimited
+
+Cluster Information:
+
+                         Name: NIDH
+      Cluster Traffic Account: System Account
+                Cluster Group: S-R2F-QVJgrEbz
+                       Leader: nidh-nats1 (431µs)
+                      Replica: nidh-nats2, current, seen 152µs ago
+
+State:
+
+                 Host Version: 2.11.17
+           Required API Level: 0 hosted at level 1
+                     Messages: 0
+                        Bytes: 0 B
+               First Sequence: 0
+                Last Sequence: 0
+             Active Consumers: 0
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream add VACCINATION_P2 --subjects "vaccination.p2" --storage file --replicas 2 --defaults
+Stream VACCINATION_P2 was created
+
+Information for Stream VACCINATION_P2 created 2026-11-24 13:54:20
+
+                     Subjects: vaccination.p2
+                     Replicas: 2
+                      Storage: File
+
+Options:
+
+                    Retention: Limits
+              Acknowledgments: true
+               Discard Policy: Old
+             Duplicate Window: 2m0s
+                   Direct Get: true
+  Allows Atomic Batch Publish: false
+    Allows Fast Batch Publish: false
+              Allows Counters: false
+            Allows Msg Delete: true
+       Allows Per-Message TTL: false
+                 Allows Purge: true
+             Allows Schedules: false
+               Allows Rollups: false
+
+Limits:
+
+             Maximum Messages: unlimited
+          Maximum Per Subject: unlimited
+                Maximum Bytes: unlimited
+                  Maximum Age: unlimited
+         Maximum Message Size: unlimited
+            Maximum Consumers: unlimited
+
+Cluster Information:
+
+                         Name: NIDH
+      Cluster Traffic Account: System Account
+                Cluster Group: S-R2F-53p19Fhf
+                       Leader: nidh-nats1 (193µs)
+                      Replica: nidh-nats2, current, seen 290µs ago
+
+State:
+
+                 Host Version: 2.11.17
+           Required API Level: 0 hosted at level 1
+                     Messages: 0
+                        Bytes: 0 B
+               First Sequence: 0
+                Last Sequence: 0
+             Active Consumers: 0
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream add TEMPERATURE --subjects "temperature.>" --storage file --replicas 2 --defaults
+Stream TEMPERATURE was created
+
+Information for Stream TEMPERATURE created 2026-11-24 13:54:28
+
+                     Subjects: temperature.>
+                     Replicas: 2
+                      Storage: File
+
+Options:
+
+                    Retention: Limits
+              Acknowledgments: true
+               Discard Policy: Old
+             Duplicate Window: 2m0s
+                   Direct Get: true
+  Allows Atomic Batch Publish: false
+    Allows Fast Batch Publish: false
+              Allows Counters: false
+            Allows Msg Delete: true
+       Allows Per-Message TTL: false
+                 Allows Purge: true
+             Allows Schedules: false
+               Allows Rollups: false
+
+Limits:
+
+             Maximum Messages: unlimited
+          Maximum Per Subject: unlimited
+                Maximum Bytes: unlimited
+                  Maximum Age: unlimited
+         Maximum Message Size: unlimited
+            Maximum Consumers: unlimited
+
+Cluster Information:
+
+                         Name: NIDH
+      Cluster Traffic Account: System Account
+                Cluster Group: S-R2F-VAr88riI
+                       Leader: nidh-nats1 (236µs)
+                      Replica: nidh-nats2, current, seen 357µs ago
+
+State:
+
+                 Host Version: 2.11.17
+           Required API Level: 0 hosted at level 1
+                     Messages: 0
+                        Bytes: 0 B
+               First Sequence: 0
+                Last Sequence: 0
+             Active Consumers: 0
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream ls
+╭─────────────────────────────────────────────────────────────────────────────────────╮
+│                                       Streams                                       │
+├────────────────┬─────────────┬─────────────────────┬──────────┬──────┬──────────────┤
+│ Name           │ Description │ Created             │ Messages │ Size │ Last Message │
+├────────────────┼─────────────┼─────────────────────┼──────────┼──────┼──────────────┤
+│ TEMPERATURE    │             │ 2026-11-24 13:54:28 │ 0        │ 0 B  │ never        │
+│ VACCINATION_P0 │             │ 2026-11-24 13:47:52 │ 0        │ 0 B  │ never        │
+│ VACCINATION_P1 │             │ 2026-11-24 13:54:12 │ 0        │ 0 B  │ never        │
+│ VACCINATION_P2 │             │ 2026-11-24 13:54:20 │ 0        │ 0 B  │ never        │
+╰────────────────┴─────────────┴─────────────────────┴──────────┴──────┴──────────────╯
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream info VACCINATION_P0
+Information for Stream VACCINATION_P0 created 2026-11-24 13:47:52
+
+                     Subjects: vaccination.p0
+                     Replicas: 2
+                      Storage: File
+
+Options:
+
+                    Retention: Limits
+              Acknowledgments: true
+               Discard Policy: Old
+             Duplicate Window: 2m0s
+                   Direct Get: true
+  Allows Atomic Batch Publish: false
+    Allows Fast Batch Publish: false
+              Allows Counters: false
+            Allows Msg Delete: true
+       Allows Per-Message TTL: false
+                 Allows Purge: true
+             Allows Schedules: false
+               Allows Rollups: false
+
+Limits:
+
+             Maximum Messages: unlimited
+          Maximum Per Subject: unlimited
+                Maximum Bytes: unlimited
+                  Maximum Age: unlimited
+         Maximum Message Size: unlimited
+            Maximum Consumers: unlimited
+
+Cluster Information:
+
+                         Name: NIDH
+      Cluster Traffic Account: System Account
+                Cluster Group: S-R2F-ntzdMkoE
+                       Leader: nidh-nats2 (6m53s)
+                      Replica: nidh-nats1, current, seen 167ms ago
+
+State:
+
+                 Host Version: 2.11.17
+           Required API Level: 0 hosted at level 1
+                     Messages: 0
+                        Bytes: 0 B
+               First Sequence: 0
+                Last Sequence: 0
+             Active Consumers: 0
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item -ItemType Directory -Force api
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d-----        11/24/2026   3:29 PM                api
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item -ItemType File -Force api\main.py
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype\api
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   5:00 PM              0 main.py
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item -ItemType File -Force api\requirements.txt
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype\api
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   5:00 PM              0 requirements.
+                                                  txt
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> New-Item -ItemType File -Force api\Dockerfile
+
+
+    Directory: C:\Users\kicae\Documents\Cloud computing\cloud
+    exam\NIDH-Prototype\api
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        11/24/2026   5:00 PM              0 Dockerfile
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d --build ingestion-api
+#1 [internal] load local bake definitions
+#1 reading from stdin 649B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 264B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 4.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 3.56kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b
+#6 resolve docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b 0.1s done
+#6 DONE 0.2s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b
+#6 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 0B / 1.29MB 0.2s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0B / 29.84MB 0.2s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 0B / 12.12MB 0.2s
+#6 sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 0B / 248B 0.2s
+#6 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 1.05MB / 1.29MB 1.2s
+#6 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 1.29MB / 1.29MB 1.3s done
+#6 sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 248B / 248B 1.3s done
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 2.10MB / 29.84MB 2.4s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 4.19MB / 29.84MB 5.1s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 1.05MB / 12.12MB 5.2s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 6.29MB / 29.84MB 8.2s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 2.10MB / 12.12MB 9.4s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 7.34MB / 29.84MB 13.3s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 2.10MB / 12.12MB 14.5s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 9.44MB / 29.84MB 16.3s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 3.15MB / 12.12MB 17.7s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 11.53MB / 29.84MB 18.7s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 3.15MB / 12.12MB 22.8s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 4.19MB / 12.12MB 22.9s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 13.63MB / 29.84MB 23.4s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 5.24MB / 12.12MB 25.5s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 6.29MB / 12.12MB 27.1s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 15.73MB / 29.84MB 28.2s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 7.34MB / 12.12MB 28.0s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 8.39MB / 12.12MB 28.5s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 9.44MB / 12.12MB 29.1s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 10.49MB / 12.12MB 29.5s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 11.53MB / 12.12MB 30.0s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 12.12MB / 12.12MB 30.2s done
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 17.83MB / 29.84MB 31.5s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 19.92MB / 29.84MB 32.5s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 22.02MB / 29.84MB 33.6s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 24.12MB / 29.84MB 34.3s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 26.21MB / 29.84MB 35.1s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 28.31MB / 29.84MB 35.8s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 36.1s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 36.2s done
+#6 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+#6 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 2.0s done
+#6 DONE 38.5s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b
+#6 extracting sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6
+#6 extracting sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 0.3s done
+#6 DONE 38.8s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b
+#6 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+#6 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 1.0s done
+#6 DONE 39.7s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b
+#6 extracting sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 0.0s done
+#6 DONE 39.8s
+
+#7 [2/5] WORKDIR /app
+#7 DONE 0.3s
+
+#8 [3/5] COPY requirements.txt .
+#8 DONE 0.1s
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 4.213 Collecting fastapi (from -r requirements.txt (line 1))
+#9 4.722   Downloading fastapi-0.165.0-py3-none-any.whl.metadata (27 kB)
+#9 4.941 Collecting nats-py (from -r requirements.txt (line 3))
+#9 5.064   Downloading nats_py-2.17.0-py3-none-any.whl.metadata (8.0 kB)
+#9 5.603 Collecting pydantic (from -r requirements.txt (line 4))
+#9 5.759   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#9 6.163 Collecting uvicorn[standard] (from -r requirements.txt (line 2))
+#9 6.295   Downloading uvicorn-0.54.0-py3-none-any.whl.metadata (6.6 kB)
+#9 6.534 Collecting starlette>=1.6.0 (from fastapi->-r requirements.txt (line 1))
+#9 6.671   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+#9 6.891 Collecting anyio>=4.1.0 (from fastapi->-r requirements.txt (line 1))
+#9 7.024   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#9 7.278 Collecting typing-extensions>=4.8.0 (from fastapi->-r requirements.txt (line 1))
+#9 7.396   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#9 7.579 Collecting typing-inspection>=0.4.2 (from fastapi->-r requirements.txt (line 1))
+#9 7.706   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#9 7.897 Collecting annotated-doc>=0.0.2 (from fastapi->-r requirements.txt (line 1))
+#9 8.037   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#9 8.279 Collecting opentelemetry-api>=1.44.0 (from fastapi->-r requirements.txt (line 1))
+#9 8.422   Downloading opentelemetry_api-1.45.2-py3-none-any.whl.metadata (1.4 kB)
+#9 8.632 Collecting click>=7.0 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 8.763   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#9 8.939 Collecting h11>=0.8 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 9.062   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#9 9.286 Collecting httptools>=0.8.0 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 9.412   Downloading httptools-0.9.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (3.5 kB)
+#9 9.611 Collecting python-dotenv>=0.13 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 9.731   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#9 9.966 Collecting pyyaml>=5.1 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 10.10   Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+#9 10.34 Collecting uvloop>=0.15.1 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 10.46   Downloading uvloop-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (5.1 kB)
+#9 11.04 Collecting watchfiles>=0.20 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 11.16   Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.9 kB)
+#9 11.68 Collecting websockets>=13.0 (from uvicorn[standard]->-r requirements.txt (line 2))
+#9 11.80   Downloading websockets-17.4-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#9 11.98 Collecting annotated-types>=0.6.0 (from pydantic->-r requirements.txt (line 4))
+#9 12.13   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#9 14.76 Collecting pydantic-core==2.50.5 (from pydantic->-r requirements.txt (line 4))
+#9 14.88   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#9 15.06 Collecting idna>=2.8 (from anyio>=4.1.0->fastapi->-r requirements.txt (line 1))
+#9 15.19   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#9 15.36 Downloading fastapi-0.165.0-py3-none-any.whl (159 kB)
+#9 15.62 Downloading nats_py-2.17.0-py3-none-any.whl (97 kB)
+#9 15.78 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#9 16.32 Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#9 17.86    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 1.5 MB/s eta 0:00:00
+#9 17.98 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#9 18.10 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#9 18.22 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#9 18.43 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#9 18.62 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#9 18.76 Downloading httptools-0.9.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (552 kB)
+#9 19.13    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 552.8/552.8 kB 1.6 MB/s eta 0:00:00
+#9 19.25 Downloading opentelemetry_api-1.45.2-py3-none-any.whl (60 kB)
+#9 19.41 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#9 19.55 Downloading pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (849 kB)
+#9 20.43    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 849.2/849.2 kB 1.1 MB/s eta 0:00:00
+#9 20.55 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+#9 20.76 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#9 21.08 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#9 21.20 Downloading uvloop-0.23.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+#9 36.32    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 291.1 kB/s eta 0:00:00
+#9 36.46 Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (458 kB)
+#9 38.09 Downloading websockets-17.4-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+#9 38.80 Downloading uvicorn-0.54.0-py3-none-any.whl (87 kB)
+#9 39.19 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#9 39.45 Installing collected packages: websockets, uvloop, typing-extensions, pyyaml, python-dotenv, nats-py, idna, httptools, h11, click, annotated-types, annotated-doc, uvicorn, typing-inspection, pydantic-core, opentelemetry-api, anyio, watchfiles, starlette, pydantic, fastapi
+#9 42.42 Successfully installed annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 click-8.5.1 fastapi-0.165.0 h11-0.16.0 httptools-0.9.0 idna-3.20 nats-py-2.17.0 opentelemetry-api-1.45.2 pydantic-2.14.4 pydantic-core-2.50.5 python-dotenv-1.2.4 pyyaml-6.0.4 starlette-1.10.0 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.54.0 uvloop-0.23.0 watchfiles-1.3.0 websockets-17.4
+#9 42.42 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#9 42.99
+#9 42.99 [notice] A new release of pip is available: 25.0.1 -> 26.3
+#9 42.99 [notice] To update, run: pip install --upgrade pip
+#9 DONE 43.3s
+
+#10 [5/5] COPY main.py .
+#10 DONE 0.1s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 3.6s done
+#11 exporting manifest sha256:844dbf183bcfd143f7e61748a24613f3e15689235d4624f8111f7a7db731b1cc 0.0s done
+#11 exporting config sha256:96b5d0cc9397f4ba32e656ab0e48f42079d22d0482f5553cf1ee3fe9171a80d2 0.0s done
+#11 exporting attestation manifest sha256:7fc7fb5b41d2e13fef3ed053eed936b1b91cb3320859d2a14aaa18fc63dd57a0 0.1s done
+#11 exporting manifest list sha256:f9aaf83f8c3fe74683205366f0c39a6a52719534075b1d4ae66142fb248b8ff7
+#11 exporting manifest list sha256:f9aaf83f8c3fe74683205366f0c39a6a52719534075b1d4ae66142fb248b8ff7 0.0s done
+#11 naming to docker.io/library/nidh-prototype-ingestion-api:latest done
+#11 unpacking to docker.io/library/nidh-prototype-ingestion-api:latest
+#11 unpacking to docker.io/library/nidh-prototype-ingestion-api:latest 1.4s done
+#11 DONE 5.3s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s
+[+] up 4/4
+ ✔ Image nidh-prototype-ingestion-api Built                94.1s
+ ✔ Container nidh-nats2               Running               0.0s
+ ✔ Container nidh-nats1               Running               0.0s
+ ✔ Container nidh-ingestion-api       Started               1.0s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker ps
+CONTAINER ID   IMAGE                          COMMAND                  CREATED          STATUS                 PORTS                                                          NAMES
+4b07d718a8cb   nidh-prototype-ingestion-api   "uvicorn main:app --…"   19 seconds ago   Up 17 seconds          0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp                                                nidh-ingestion-api
+b357cac12711   nats:2.11-alpine               "docker-entrypoint.s…"   57 minutes ago   Up 57 minutes          0.0.0.0:4222->4222/tcp, [::]:4222->4222/tcp, 0.0.0.0:8222->8222/tcp, [::]:8222->8222/tcp   nidh-nats1
+37c88317e88a   nats:2.11-alpine               "docker-entrypoint.s…"   57 minutes ago   Up 57 minutes          4222/tcp, 6222/tcp, 8222/tcp                                                          nidh-nats2
+c006f5417dc6   taxpal-tax-search              "uvicorn tax_search_…"   3 months ago     Up 7 hours (healthy)   0.0.0.0:8001->8001/tcp, [::]:8001->8001/tcp                                                taxpal-tax-search
+40e05c5a314d   chromadb/chroma:1.5.9          "dumb-init -- chroma…"   3 months ago     Up 7 hours             0.0.0.0:18000->8000/tcp, [::]:18000->8000/tcp                                              taxpal-chroma
+266bb9ca64ad   taxpal-graph-search            "uvicorn graph_rag_s…"   3 months ago     Up 7 hours (healthy)   0.0.0.0:8002->8002/tcp, [::]:8002->8002/tcp                                                taxpal-graph-search
+2bc6d22a902f   pgvector/pgvector:pg16         "docker-entrypoint.s…"   3 months ago     Up 7 hours (healthy)   0.0.0.0:15432->5432/tcp, [::]:15432->5432/tcp                                              taxpal-postgres
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> $body = @{
+>>     records = @(
+>>         @{
+>>             record_id = "TEST-001"
+>>             child_id = "SYN-0000000001"
+>>             vaccine_code = "BCG"
+>>             dose_no = 1
+>>             district = "Kampala"
+>>         },
+>>         @{
+>>             record_id = "TEST-002"
+>>             child_id = "SYN-0000000002"
+>>             vaccine_code = "PENTA"
+>>             dose_no = 2
+>>             district = "Wakiso"
+>>         },
+>>         @{
+>>             record_id = "TEST-003"
+>>             child_id = "SYN-0000000003"
+>>             vaccine_code = "OPV"
+>>             dose_no = 1
+>>             district = "Mukono"
+>>         }
+>>     )
+>> } | ConvertTo-Json -Depth 5
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype>
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Invoke-RestMethod `
+>>     -Uri "http://localhost:8000/v1/batches/sync" `
+>>     -Method Post `
+>>     -Headers @{"Idempotency-Key" = "TEST-BATCH-001"} `
+>>     -ContentType "application/json" `
+>>     -Body $body
+Invoke-RestMethod : {"detail":"Not Found"}
+At line:1 char:1
++ Invoke-RestMethod `
++ ~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (System.Net.Ht
+   tpWebRequest:HttpWebRequest) [Invoke-RestMethod], WebExcep
+  tion
+    + FullyQualifiedErrorId : WebCmdletWebResponseException,Mi
+   crosoft.PowerShell.Commands.InvokeRestMethodCommand
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker run --rm --network $net natsio/nats-box:latest nats --server nats://nidh-nats1:4222 stream ls
+╭─────────────────────────────────────────────────────────────────────────────────────╮
+│                                       Streams                                       │
+├────────────────┬─────────────┬─────────────────────┬──────────┬──────┬──────────────┤
+│ Name           │ Description │ Created             │ Messages │ Size │ Last Message │
+├────────────────┼─────────────┼─────────────────────┼──────────┼──────┼──────────────┤
+│ TEMPERATURE    │             │ 2026-11-24 13:54:28 │ 0        │ 0 B  │ never        │
+│ VACCINATION_P0 │             │ 2026-11-24 13:47:52 │ 0        │ 0 B  │ never        │
+│ VACCINATION_P1 │             │ 2026-11-24 13:54:12 │ 0        │ 0 B  │ never        │
+│ VACCINATION_P2 │             │ 2026-11-24 13:54:20 │ 0        │ 0 B  │ never        │
+╰────────────────┴─────────────┴─────────────────────┴──────────┴──────┴──────────────╯
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d --build ingestion-api
+#1 [internal] load local bake definitions
+#1 reading from stdin 649B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 264B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 3.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 3.51kB done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#6 resolve docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b 0.0s done
+#6 DONE 0.1s
+
+#7 [3/5] COPY requirements.txt .
+#7 CACHED
+
+#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [2/5] WORKDIR /app
+#9 CACHED
+
+#10 [5/5] COPY main.py .
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:844dbf183bcfd143f7e61748a24613f3e15689235d4624f8111f7a7db731b1cc done
+#11 exporting config sha256:96b5d0cc9397f4ba32e656ab0e48f42079d22d0482f5553cf1ee3fe9171a80d2 done
+#11 exporting attestation manifest sha256:8c2a7d90611b5dad1a6ac185c11593c96bcff3cc1eff2fc937312b3afa6a6a05 0.1s done
+#11 exporting manifest list sha256:fddfb20734d2bff9552cb0e22da63daf7959cf0b7529739ffcab5497b44f89e2
+#11 exporting manifest list sha256:fddfb20734d2bff9552cb0e22da63daf7959cf0b7529739ffcab5497b44f89e2 0.0s done
+#11 naming to docker.io/library/nidh-prototype-ingestion-api:latest done
+#11 unpacking to docker.io/library/nidh-prototype-ingestion-api:latest 0.0s done
+#11 DONE 0.2s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+[+] up 4/4
+ ✔ Image nidh-prototype-ingestion-api Built                 4.0s
+ ✔ Container nidh-nats2               Running               0.0s
+ ✔ Container nidh-nats1               Running               0.0s
+ ✔ Container nidh-ingestion-api       Started               2.1s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-ingestion-api --tail 20
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> $body = @{
+>>     records = @(
+>>         @{
+>>             record_id = "TEST-001"
+>>             child_id = "SYN-0000000001"
+>>             vaccine_code = "BCG"
+>>             dose_no = 1
+>>             district = "Kampala"
+>>         },
+>>         @{
+>>             record_id = "TEST-002"
+>>             child_id = "SYN-0000000002"
+>>             vaccine_code = "PENTA"
+>>             dose_no = 2
+>>             district = "Wakiso"
+>>         },
+>>         @{
+>>             record_id = "TEST-003"
+>>             child_id = "SYN-0000000003"
+>>             vaccine_code = "OPV"
+>>             dose_no = 1
+>>             district = "Mukono"
+>>         }
+>>     )
+>> } | ConvertTo-Json -Depth 5
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype>
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Invoke-RestMethod `
+>>     -Uri "http://localhost:8000/v1/batches/sync" `
+>>     -Method Post `
+>>     -Headers @{"Idempotency-Key" = "TEST-BATCH-001"} `
+>>     -ContentType "application/json" `
+>>     -Body $body
+Invoke-RestMethod : {"detail":"Not Found"}
+At line:1 char:1
++ Invoke-RestMethod `
++ ~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (System.Net.Ht
+   tpWebRequest:HttpWebRequest) [Invoke-RestMethod], WebExcep
+  tion
+    + FullyQualifiedErrorId : WebCmdletWebResponseException,Mi
+   crosoft.PowerShell.Commands.InvokeRestMethodCommand
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-ingestion-api --tail 30
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+Connected to NATS JetStream
+INFO:     172.21.0.1:60416 - "POST /v1/batches/sync HTTP/1.1" 404 Not Found
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker exec nidh-ingestion-api ls -la /app
+total 20
+drwxr-xr-x 1 root root 4096 Nov 24 14:53 .
+drwxr-xr-x 1 root root 4096 Nov 24 14:53 ..
+drwxr-xr-x 2 root root 4096 Nov 24 14:53 __pycache__
+-rwxr-xr-x 1 root root 3439 Nov 24 14:01 main.py
+-rwxr-xr-x 1 root root   45 Nov 24 14:00 requirements.txt
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker exec nidh-ingestion-api python -c "from main import app; print([(r.path, list(r.methods or [])) for r in app.routes])"
+[('/openapi.json', ['GET', 'HEAD']), ('/docs', ['GET', 'HEAD']), ('/docs/oauth2-redirect', ['GET', 'HEAD']), ('/redoc', ['GET', 'HEAD']), ('/health', ['GET']), ('/sync/vaccinations', ['POST'])]
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> $body = @{
+>>     records = @(
+>>         @{
+>>             record_id = "TEST-001"
+>>             child_id = "SYN-0000000001"
+>>             vaccine_code = "BCG"
+>>             dose_no = 1
+>>             district = "Kampala"
+>>         },
+>>         @{
+>>             record_id = "TEST-002"
+>>             child_id = "SYN-0000000002"
+>>             vaccine_code = "PENTA"
+>>             dose_no = 2
+>>             district = "Wakiso"
+>>         },
+>>         @{
+>>             record_id = "TEST-003"
+>>             child_id = "SYN-0000000003"
+>>             vaccine_code = "OPV"
+>>             dose_no = 1
+>>             district = "Mukono"
+>>         }
+>>     )
+>> } | ConvertTo-Json -Depth 5
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype>
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Invoke-RestMethod `
+>>     -Uri "http://localhost:8000/sync/vaccinations" `
+>>     -Method Post `
+>>     -Headers @{"Idempotency-Key" = "TEST-BATCH-001"} `
+>>     -ContentType "application/json" `
+>>     -Body $body
+Invoke-RestMethod : {"detail":[{"type":"uuid_parsing","loc":["b
+ody","records",0,"record_id"],"msg":"Input should be a valid
+UUID, invalid character: found `T` at
+0","input":"TEST-001","ctx":{"error":"invalid character: found
+`T` at 0"}},{"type":"missing","loc":["body","records",0,"facili
+ty_id"],"msg":"Field required","input":{"district":"Kampala","c
+hild_id":"SYN-0000000001","vaccine_code":"BCG","record_id":"TES
+T-001","dose_no":1}},{"type":"missing","loc":["body","records",
+0,"vaccination_date"],"msg":"Field required","input":{"district
+":"Kampala","child_id":"SYN-0000000001","vaccine_code":"BCG","r
+ecord_id":"TEST-001","dose_no":1}},{"type":"uuid_parsing","loc"
+:["body","records",1,"record_id"],"msg":"Input should be a
+valid UUID, invalid character: found `T` at
+0","input":"TEST-002","ctx":{"error":"invalid character: found
+`T` at 0"}},{"type":"missing","loc":["body","records",1,"facili
+ty_id"],"msg":"Field required","input":{"district":"Wakiso","ch
+ild_id":"SYN-0000000002","vaccine_code":"PENTA","record_id":"TE
+ST-002","dose_no":2}},{"type":"missing","loc":["body","records"
+,1,"vaccination_date"],"msg":"Field required","input":{"distric
+t":"Wakiso","child_id":"SYN-0000000002","vaccine_code":"PENTA",
+"record_id":"TEST-002","dose_no":2}},{"type":"uuid_parsing","lo
+c":["body","records",2,"record_id"],"msg":"Input should be a
+valid UUID, invalid character: found `T` at
+0","input":"TEST-003","ctx":{"error":"invalid character: found
+`T` at 0"}},{"type":"missing","loc":["body","records",2,"facili
+ty_id"],"msg":"Field required","input":{"district":"Mukono","ch
+ild_id":"SYN-0000000003","vaccine_code":"OPV","record_id":"TEST
+-003","dose_no":1}},{"type":"missing","loc":["body","records",2
+,"vaccination_date"],"msg":"Field required","input":{"district"
+:"Mukono","child_id":"SYN-0000000003","vaccine_code":"OPV","rec
+ord_id":"TEST-003","dose_no":1}}]}
+At line:1 char:1
++ Invoke-RestMethod `
++ ~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (System.Net.Ht
+   tpWebRequest:HttpWebRequest) [Invoke-RestMethod], WebExcep
+  tion
+    + FullyQualifiedErrorId : WebCmdletWebResponseException,Mi
+   crosoft.PowerShell.Commands.InvokeRestMethodCommand
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> $body = @{
+>>     records = @(
+>>         @{
+>>             record_id = "550e8400-e29b-41d4-a716-446655440001"
+>>             child_id = "SYN-0000000001"
+>>             facility_id = "SYN-FAC-001"
+>>             vaccine_code = "BCG"
+>>             dose_no = 1
+>>             vaccination_date = "2026-11-20"
+>>             district = "Kampala"
+>>         },
+>>         @{
+>>             record_id = "550e8400-e29b-41d4-a716-446655440002"
+>>             child_id = "SYN-0000000002"
+>>             facility_id = "SYN-FAC-002"
+>>             vaccine_code = "PENTA"
+>>             dose_no = 2
+>>             vaccination_date = "2026-11-21"
+>>             district = "Wakiso"
+>>         },
+>>         @{
+>>             record_id = "550e8400-e29b-41d4-a716-446655440003"
+>>             child_id = "SYN-0000000003"
+>>             facility_id = "SYN-FAC-003"
+>>             vaccine_code = "OPV"
+>>             dose_no = 1
+>>             vaccination_date = "2026-11-22"
+>>             district = "Mukono"
+>>         }
+>>     )
+>> } | ConvertTo-Json -Depth 5
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype>
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Invoke-RestMethod `
+>>     -Uri "http://localhost:8000/sync/vaccinations" `
+>>     -Method Post `
+>>     -Headers @{"Idempotency-Key" = "TEST-BATCH-002"} `
+>>     -ContentType "application/json" `
+>>     -Body $body
+
+
+status            : accepted
+batch_id          : TEST-BATCH-002
+records_received  : 3
+records_published : 3
+message           : All records received durable publish
+                    acknowledgements.
+
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Select-String -Path .\api\main.py -Pattern "class .*BaseModel|class .*Record|class .*Batch|@app.post" -Context 0,12
+
+> api\main.py:24:class VaccinationRecord(BaseModel):
+  api\main.py:25:    record_id: UUID
+  api\main.py:26:    child_id: str =
+Field(pattern=r"^SYN-\d{10}$")
+  api\main.py:27:    district: str
+  api\main.py:28:    facility_id: str
+  api\main.py:29:    vaccine_code: str
+  api\main.py:30:    dose_no: int = Field(ge=1, le=3)
+  api\main.py:31:    vaccination_date: str
+  api\main.py:32:
+  api\main.py:33:
+> api\main.py:34:class BatchRequest(BaseModel):
+  api\main.py:35:    records: list[VaccinationRecord] =
+Field(min_length=1, max_length=500)
+  api\main.py:36:
+  api\main.py:37:
+  api\main.py:38:@app.on_event("startup")
+  api\main.py:39:async def startup():
+  api\main.py:40:    global nc, js
+  api\main.py:41:
+  api\main.py:42:    for attempt in range(15):
+  api\main.py:43:        try:
+  api\main.py:44:            nc = await nats.connect(
+  api\main.py:45:                servers=NATS_SERVERS,
+  api\main.py:46:                connect_timeout=3,
+> api\main.py:73:@app.post("/sync/vaccinations")
+  api\main.py:74:async def sync_vaccinations(
+  api\main.py:75:    batch: BatchRequest,
+  api\main.py:76:    idempotency_key: str =
+Header(alias="Idempotency-Key")
+  api\main.py:77:):
+  api\main.py:78:    if not js or not nc.is_connected:
+  api\main.py:79:        raise HTTPException(status_code=503,
+detail="Message broker unavailable")
+  api\main.py:80:
+  api\main.py:81:    if not idempotency_key.strip():
+  api\main.py:82:        raise HTTPException(status_code=400,
+detail="Idempotency-Key is required")
+  api\main.py:83:
+  api\main.py:84:    published = 0
+  api\main.py:85:
+
+
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose config --services
+nats1
+nats2
+ingestion-api
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> Get-Content .\api\main.py | Select-Object -Skip 80 -First 45
+    if not idempotency_key.strip():
+        raise HTTPException(status_code=400, detail="Idempotency-Key is required")
+
+    published = 0
+
+    try:
+        for record in batch.records:
+            record_data = record.model_dump(mode="json")
+
+            # Deterministically distribute records across three partitions.
+            partition = int(
+                hashlib.sha256(record.child_id.encode()).hexdigest(), 16
+            ) % 3
+
+            subject = f"vaccination.p{partition}"
+
+            # NATS uses this ID to suppress duplicate publications
+            # within the configured JetStream duplicate window.
+            message_id = str(record.record_id)
+
+            await js.publish(
+                subject,
+                json.dumps(record_data).encode(),
+                headers={"Nats-Msg-Id": message_id}
+            )
+
+            published += 1
+
+        return {
+            "status": "accepted",
+            "batch_id": idempotency_key,
+            "records_received": len(batch.records),
+            "records_published": published,
+            "message": "All records received durable publish acknowledgements."
+        }
+
+    except NATSTimeoutError:
+        raise HTTPException(
+            status_code=503,
+            detail="Broker acknowledgement timed out; retry using the same record IDs."
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Publication incomplete after {published} records: {str(exc)}"
+PS C:>                                                   DH-Prototype>
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d --build vaccination-processor
+#1 [internal] load local bake definitions
+#1 reading from stdin 689B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 216B 0.0s done
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 4.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 3.72kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#6 resolve docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b 0.1s done
+#6 DONE 0.1s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 DONE 0.1s
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 5.811 Collecting nats-py (from -r requirements.txt (line 1))
+#9 7.021   Downloading nats_py-2.17.0-py3-none-any.whl.metadata (8.0 kB)
+#9 7.203 Downloading nats_py-2.17.0-py3-none-any.whl (97 kB)
+#9 7.595 Installing collected packages: nats-py
+#9 7.780 Successfully installed nats-py-2.17.0
+#9 7.781 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#9 8.621
+#9 8.621 [notice] A new release of pip is available: 25.0.1 -> 26.3
+#9 8.621 [notice] To update, run: pip install --upgrade pip
+#9 DONE 8.9s
+
+#10 [5/5] COPY processor.py .
+#10 DONE 0.1s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 1.6s done
+#11 exporting manifest sha256:6d1b47373bb828f0e16d0211822846cc9f5732e82efeb1d1109e70d2ca57ef48 0.0s done
+#11 exporting config sha256:5cd7d67fbd8edce26b6e9dd59a656b98063401646ab867b08be803d97d4861b3 0.0s done
+#11 exporting attestation manifest sha256:d57d4f2b2a789f4c5b2925cb7b51e827aaf7d8ab8586b6d24b4aee730ffac532
+#11 exporting attestation manifest sha256:d57d4f2b2a789f4c5b2925cb7b51e827aaf7d8ab8586b6d24b4aee730ffac532 0.1s done
+#11 exporting manifest list sha256:e446b37c57f3e52768a76dc068f157e5d006862086c2a9c6912c993b0d99d87e 0.0s done
+#11 naming to docker.io/library/nidh-prototype-vaccination-processor:latest
+#11 naming to docker.io/library/nidh-prototype-vaccination-processor:latest done
+#11 unpacking to docker.io/library/nidh-prototype-vaccination-processor:latest
+#11 unpacking to docker.io/library/nidh-prototype-vaccination-processor:latest 0.7s done
+#11 DONE 2.7s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s
+[+] up 5/5
+ ✔ Image nidh-prototype-vaccination-processor Built                                            17.5s
+ ✔ Container nidh-nats1                       Running                                           0.0s
+ ✔ Container nidh-nats2                       Running                                           0.0s
+ ✔ Container nidh-ingestion-api               Running                                           0.0s
+ ✔ Container nidh-vaccination-processor       Started                                           1.1s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-vaccination-processor --tail 20
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-vaccination-processor --tail 20
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker ps -a --filter "name=nidh-vaccination-processor"
+CONTAINER ID   IMAGE                                  COMMAND                 CREATED          STATUS          PORTS     NAMES
+bcfce2c6fa5a   nidh-prototype-vaccination-processor   "python processor.py"   22 minutes ago   Up 22 minutes             nidh-vaccination-processor
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d --build vaccination-processor
+#1 [internal] load local bake definitions
+#1 reading from stdin 689B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 222B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 3.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 69B 0.0s done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#6 resolve docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b 0.1s done
+#6 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
+#6 DONE 0.1s
+
+#7 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#7 CACHED
+
+#8 [2/5] WORKDIR /app
+#8 CACHED
+
+#9 [3/5] COPY requirements.txt .
+#9 CACHED
+
+#10 [5/5] COPY processor.py .
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers 0.0s done
+#11 exporting manifest sha256:56ff372d32c8feb6607c18e30e697bf8e9cf0ea2d376514d63017abf4cbe4c5d 0.0s done
+#11 exporting config sha256:64bb037e8ec06608c951dbf3bf2e49b182e4975eeea4b91e96dec563f1de8a18 0.0s done
+#11 exporting attestation manifest sha256:644f77cd17e302c3a3c5fa3c2ba95a3c1a1ad7847f9fc4f744a7ba47ae04cc62 0.1s done
+#11 exporting manifest list sha256:c1ec47e6f63293a156da53e7a83a7984309e47e4c7db7a7a8cfa2af07f1b43d3 0.0s done
+#11 naming to docker.io/library/nidh-prototype-vaccination-processor:latest done
+#11 unpacking to docker.io/library/nidh-prototype-vaccination-processor:latest 0.0s done
+#11 DONE 0.4s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+[+] up 5/5
+ ✔ Image nidh-prototype-vaccination-processor Built                                             4.9s
+ ✔ Container nidh-nats2                       Running                                           0.0s
+ ✔ Container nidh-ingestion-api               Running                                           0.0s
+ ✔ Container nidh-nats1                       Running                                           0.0s
+ ✔ Container nidh-vaccination-processor       Started                                          11.4s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker logs nidh-vaccination-processor --tail 20
+Subscribed to vaccination.p0
+Subscribed to vaccination.p1
+Subscribed to vaccination.p2
+NIDH processing worker started.
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype> docker compose up -d db1 db2 db3
+[+] up 19/19
+ ✔ Image cockroachdb/cockroach:v24.3.13 Pulled                                                123.1s
+ ✔ Volume nidh-prototype_db2-data       Created                                                 0.0s
+ ✔ Volume nidh-prototype_db3-data       Created                                                 0.0s
+ ✔ Volume nidh-prototype_db1-data       Created                                                 0.0s
+ ✔ Container nidh-vaccination-processor Running                                                 0.0s
+ ✔ Container nidh-ingestion-api         Running                                                 0.0s
+ ✔ Container nidh-nats1                 Running                                                 0.0s
+ ✔ Container nidh-nats2                 Running                                                 0.0s
+ ✔ Container nidh-db3                   Started                                                 1.6s
+ ✔ Container nidh-db1                   Started                                                 2.0s
+ ✔ Container nidh-db2                   Started                                                 1.5s
+PS C:\Users\kicae\Documents\Cloud computing\cloud exam\NIDH-Prototype>

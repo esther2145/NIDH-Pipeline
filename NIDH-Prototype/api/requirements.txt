@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+nats-py
+pydantic
+asyncpg
+prometheus-fastapi-instrumentator

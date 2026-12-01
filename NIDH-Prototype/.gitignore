@@ -1,0 +1,6 @@
+.env
+caddy-root.crt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
