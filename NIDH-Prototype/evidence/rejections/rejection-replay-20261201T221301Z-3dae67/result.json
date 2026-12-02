@@ -1,0 +1,6 @@
+{
+  "error": "TimeoutError: Timed out waiting for temperature rejection row for 010bbd31-6d7f-4ac5-9ce4-7b8614895099",
+  "events_path": "C:\\Users\\kicae\\Documents\\Cloud_computing\\cloud_exam\\NIDH-Prototype\\evidence\\rejections\\rejection-replay-20261201T221301Z-3dae67\\events.jsonl",
+  "passed": false,
+  "run_id": "20261201T221301Z-3dae67"
+}

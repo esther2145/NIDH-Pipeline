@@ -1,0 +1,6 @@
+{
+  "error": "RuntimeError: Expected vaccination status stored for 7a57e696-b27e-4ad1-b6a4-bbf4d0c41384, got published",
+  "events_path": "C:\\Users\\kicae\\Documents\\Cloud_computing\\cloud_exam\\NIDH-Prototype\\evidence\\rejections\\rejection-replay-20261201T221001Z-481fe7\\events.jsonl",
+  "passed": false,
+  "run_id": "20261201T221001Z-481fe7"
+}

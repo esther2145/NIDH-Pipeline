@@ -6,6 +6,7 @@ import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import asyncpg
@@ -13,8 +14,6 @@ import nats
 import requests
 
 from annex_b import (
-    CHILD_COUNT,
-    NEW_CHILD_START,
     make_temperature_record,
     make_vaccination_record,
 )
@@ -26,9 +25,16 @@ NATS_URL = os.getenv("NIDH_NATS_URL", "nats://localhost:4222")
 PAIR_COUNT = 3
 POLL_INTERVAL_SECONDS = 0.5
 WAIT_TIMEOUT_SECONDS = 60
+VACCINATION_REJECTION_REASON = (
+    "Logical duplicate for child, vaccine, and dose"
+)
+TEMPERATURE_REJECTION_REASON = (
+    "Conflicting payload for an existing temperature record UUID"
+)
 
 
 def json_line(path: Path, payload: dict[str, Any]) -> None:
+    payload.setdefault("timestamp", datetime.now(timezone.utc).isoformat())
     with path.open("a", encoding="utf-8") as file:
         file.write(json.dumps(payload, sort_keys=True, separators=(",", ":")))
         file.write("\n")
@@ -48,7 +54,7 @@ def temperature_subject(sensor_id: str) -> str:
 
 
 async def wait_for_value(
-    fetch_value: Any,
+    fetch_value: Callable[[], Awaitable[Any]],
     *,
     description: str,
 ) -> Any:
@@ -132,14 +138,19 @@ async def publish_temperature(
     jetstream: Any,
     record: dict[str, object],
     message_id: str,
-) -> None:
+) -> dict[str, Any]:
     subject = temperature_subject(str(record["sensor_id"]))
-    await jetstream.publish(
+    ack = await jetstream.publish(
         subject,
         json.dumps(record, separators=(",", ":")).encode(),
         headers={"Nats-Msg-Id": message_id},
         timeout=10,
     )
+    return {
+        "stream": ack.stream,
+        "sequence": ack.seq,
+        "duplicate": ack.duplicate,
+    }
 
 
 async def stream_message_count(jetstream: Any) -> int | None:
@@ -157,25 +168,44 @@ async def run_replay(
     connection = await asyncpg.connect(DB_URL, ssl=False)
     nats_connection = None
     events_path = evidence_dir / "events.jsonl"
-    run_id = evidence_dir.name
+    run_id = evidence_dir.name.removeprefix("rejection-replay-")
 
     try:
         await connection.execute("SET multiple_active_portals_enabled = true")
-        required_columns = {
-            row["column_name"]
-            for row in await connection.fetch(
-                """
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_schema = current_schema()
-                  AND table_name = 'rejected_records'
-                """
-            )
-        }
+        rejected_columns = await connection.fetch(
+            """
+            SELECT column_name, column_default
+            FROM information_schema.columns
+            WHERE table_schema = current_schema()
+              AND table_name = 'rejected_records'
+            """
+        )
+        required_columns = {row["column_name"] for row in rejected_columns}
         if not {"record_data", "rejection_reason"} <= required_columns:
             raise RuntimeError(
                 "rejected_records must contain record_data and rejection_reason"
             )
+        id_columns = {"rejection_id", "reject_id"} & required_columns
+        timestamp_columns = {"received_at", "rejected_at"} & required_columns
+        if (
+            len(id_columns) != 1
+            or len(timestamp_columns) != 1
+            or any(
+                row["column_default"] is None
+                for row in rejected_columns
+                if row["column_name"] in id_columns | timestamp_columns
+            )
+        ):
+            raise RuntimeError(
+                "rejected_records needs one generated ID and one generated "
+                "timestamp column"
+            )
+        table_info = await connection.fetchrow(
+            "SELECT current_database() AS database, current_schema() AS schema"
+        )
+        rejected_rows_before = await connection.fetchval(
+            "SELECT COUNT(*) FROM rejected_records"
+        )
         await connection.fetchval("SELECT 1")
 
         health = requests.get(
@@ -230,15 +260,20 @@ async def run_replay(
                 await post_vaccination(record, key, ca_bundle)
 
                 async def fetch_status() -> str | None:
-                    return await vaccination_status(
+                    status = await vaccination_status(
                         connection,
                         batch_key,
                         record_id,
                     )
+                    if status in {"pending", "published"}:
+                        return None
+                    return status
 
                 actual_status = await wait_for_value(
                     fetch_status,
-                    description=f"vaccination status {expected_status} for {record_id}",
+                    description=(
+                        f"vaccination status {expected_status} for {record_id}"
+                    ),
                 )
                 if actual_status != expected_status:
                     raise RuntimeError(
@@ -265,12 +300,9 @@ async def run_replay(
                         description=f"vaccination rejection row for {record_id}",
                     )
                     reasons = [row["rejection_reason"] for row in rows]
-                    expected_reason = (
-                        "Logical duplicate for child, vaccine, and dose"
-                    )
-                    if reasons != [expected_reason]:
+                    if reasons != [VACCINATION_REJECTION_REASON]:
                         raise RuntimeError(
-                            f"Expected one '{expected_reason}' rejection for "
+                            f"Expected one '{VACCINATION_REJECTION_REASON}' rejection for "
                             f"{record_id}, got {reasons}"
                         )
 
@@ -281,7 +313,7 @@ async def run_replay(
                     "dose_no": first["dose_no"],
                     "stored_record_id": record_ids[0],
                     "rejected_record_id": record_ids[1],
-                    "rejection_reason": expected_reason,
+                    "rejection_reason": VACCINATION_REJECTION_REASON,
                 }
             )
 
@@ -293,7 +325,7 @@ async def run_replay(
             first = make_temperature_record(
                 sensor_number=sensor_number,
                 facility_number=sensor_number,
-                ts=datetime.now(timezone.utc),
+                ts=datetime.fromisoformat(timestamp),
                 temp_c=5.0,
             )
             first["record_id"] = record_id
@@ -313,15 +345,26 @@ async def run_replay(
                     "expected_worker_status": "stored",
                 },
             )
-            await publish_temperature(jetstream, first, test_message_ids[0])
+            first_ack = await publish_temperature(
+                jetstream,
+                first,
+                test_message_ids[0],
+            )
+            json_line(
+                events_path,
+                {
+                    "event": "temperature_publish_ack",
+                    "record_id": record_id,
+                    **first_ack,
+                },
+            )
 
-            async def fetch_temperature() -> bool:
-                return bool(
-                    await connection.fetchval(
-                        "SELECT EXISTS (SELECT 1 FROM temperature_records WHERE record_id = $1)",
-                        uuid.UUID(record_id),
-                    )
+            async def fetch_temperature() -> bool | None:
+                exists = await connection.fetchval(
+                    "SELECT EXISTS (SELECT 1 FROM temperature_records WHERE record_id = $1)",
+                    uuid.UUID(record_id),
                 )
+                return True if exists else None
 
             await wait_for_value(
                 fetch_temperature,
@@ -345,7 +388,19 @@ async def run_replay(
                     "expected_worker_status": "rejected",
                 },
             )
-            await publish_temperature(jetstream, second, test_message_ids[1])
+            second_ack = await publish_temperature(
+                jetstream,
+                second,
+                test_message_ids[1],
+            )
+            json_line(
+                events_path,
+                {
+                    "event": "temperature_publish_ack",
+                    "record_id": record_id,
+                    **second_ack,
+                },
+            )
 
             async def fetch_temperature_rejection() -> list[asyncpg.Record] | None:
                 rows = await rejected_rows_for_id(connection, record_id)
@@ -356,29 +411,58 @@ async def run_replay(
                 description=f"temperature rejection row for {record_id}",
             )
             reasons = [row["rejection_reason"] for row in rows]
-            expected_reason = (
-                "Conflicting payload for an existing temperature record UUID"
-            )
-            if reasons != [expected_reason]:
+            if reasons != [TEMPERATURE_REJECTION_REASON]:
                 raise RuntimeError(
-                    f"Expected one '{expected_reason}' rejection for "
+                    f"Expected one '{TEMPERATURE_REJECTION_REASON}' rejection for "
                     f"{record_id}, got {reasons}"
                 )
+            json_line(
+                events_path,
+                {
+                    "event": "temperature_processed",
+                    "record_id": record_id,
+                    "status": "rejected",
+                    "rejection_reason": TEMPERATURE_REJECTION_REASON,
+                },
+            )
             temperature_results.append(
                 {
                     "record_id": record_id,
                     "sensor_id": first["sensor_id"],
-                    "rejection_reason": expected_reason,
+                    "rejection_reason": TEMPERATURE_REJECTION_REASON,
                 }
             )
 
         rejected_messages_after = await stream_message_count(jetstream)
+        rejected_rows_after = await connection.fetchval(
+            "SELECT COUNT(*) FROM rejected_records"
+        )
         return {
             "run_id": run_id,
             "passed": True,
             "synthetic_data_persisted": True,
             "rejected_rows_created": len(vaccination_results)
             + len(temperature_results),
+            "rejected_table": {
+                **dict(table_info),
+                "id_column": (
+                    "rejection_id"
+                    if "rejection_id" in required_columns
+                    else "reject_id"
+                    if "reject_id" in required_columns
+                    else None
+                ),
+                "timestamp_column": (
+                    "received_at"
+                    if "received_at" in required_columns
+                    else "rejected_at"
+                    if "rejected_at" in required_columns
+                    else None
+                ),
+                "row_count_before": rejected_rows_before,
+                "row_count_after": rejected_rows_after,
+                "row_count_delta": rejected_rows_after - rejected_rows_before,
+            },
             "rejected_stream_messages_before": rejected_messages_before,
             "rejected_stream_messages_after": rejected_messages_after,
             "vaccination_logical_duplicate_pairs": vaccination_results,
@@ -406,7 +490,11 @@ async def main() -> None:
         action="store_true",
         help="Confirm that synthetic records and rejection rows will persist.",
     )
-    parser.add_argument("--output-root", type=Path, default=ROOT / "evidence" / "rejections")
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        default=ROOT / "evidence" / "rejections",
+    )
     args = parser.parse_args()
     if not args.confirm_write:
         parser.error("Pass --confirm-write to run the persistent synthetic test")
@@ -439,6 +527,11 @@ async def main() -> None:
     try:
         report = await run_replay(evidence_dir, ca_bundle)
     except Exception as error:
+        manifest_path = evidence_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["status"] = "failed"
+        manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
+        write_json(manifest_path, manifest)
         write_json(
             evidence_dir / "result.json",
             {
@@ -449,6 +542,11 @@ async def main() -> None:
             },
         )
         raise
+    manifest_path = evidence_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["status"] = "passed"
+    manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
+    write_json(manifest_path, manifest)
     write_json(evidence_dir / "result.json", report)
     print(json.dumps(report, indent=2, sort_keys=True))
 

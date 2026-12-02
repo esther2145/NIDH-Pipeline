@@ -1,0 +1,10 @@
+{
+  "api_url": "https://localhost:8443",
+  "classification": "Synthetic integration test",
+  "finished_at": "2026-12-01T22:10:11.756321+00:00",
+  "nats_url": "nats://localhost:4222",
+  "pair_count_per_type": 3,
+  "run_id": "20261201T221001Z-481fe7",
+  "started_at": "2026-12-01T22:10:01.961880+00:00",
+  "status": "failed"
+}
