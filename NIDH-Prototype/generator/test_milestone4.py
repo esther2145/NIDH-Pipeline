@@ -6,7 +6,9 @@ from milestone4 import (
     Profile,
     campaign_rate,
     conflict_records,
+    reconciliation_passed,
     split_batches,
+    temperature_record_id,
 )
 
 
@@ -54,6 +56,40 @@ class Milestone4ProfileTests(unittest.TestCase):
         batches = split_batches([{"record_id": str(index)} for index in range(1001)])
 
         self.assertEqual([len(batch) for batch in batches], [500, 500, 1])
+
+    def test_temperature_id_matches_api_utc_timestamp_serialization(self):
+        timestamp = "2026-12-02T04:53:54.092629+00:00"
+        record = {
+            "facility_id": "F0001",
+            "sensor_id": "SYN-SENSOR-0001",
+            "temp_c": 5.0,
+            "ts": timestamp,
+        }
+
+        self.assertEqual(
+            temperature_record_id(record),
+            "f6f1bdf6-f374-5618-a255-a32e3bd47bb5",
+        )
+        self.assertEqual(
+            temperature_record_id(
+                {**record, "ts": timestamp.replace("+00:00", "Z")}
+            ),
+            "f6f1bdf6-f374-5618-a255-a32e3bd47bb5",
+        )
+
+    def test_reconciliation_fails_when_sent_record_has_no_api_ack(self):
+        result = reconciliation_passed(
+            sent_ids={"record-1"},
+            acknowledged_ids=set(),
+            lost_ids=[],
+            phantom_ids=[],
+            unacknowledged_stored_ids=["record-1"],
+            unexpected_rejected_ids=[],
+            pending_ids=[],
+            logical_duplicate_groups=[],
+        )
+
+        self.assertFalse(result)
 
     def test_invalid_success_response_counts_as_error(self):
         metrics = Metrics()

@@ -1,0 +1,46 @@
+{
+  "api_url": "https://localhost:8443",
+  "expected_rejected_ids": [],
+  "experiments": [],
+  "hardware_warnings": [
+    "Host physical memory is below Annex A's 16 GiB reference.",
+    "Docker memory allocation is below Annex A's 16 GiB reference.",
+    "Free workspace disk is below Annex A's 40 GiB reference."
+  ],
+  "measured_environment": {
+    "annex_a_reference": {
+      "free_disk_minimum_bytes": 42949672960,
+      "logical_cpus_minimum": 4,
+      "memory_minimum_bytes": 17179869184
+    },
+    "classification": "Measured",
+    "docker_cpu_count": 8,
+    "docker_memory_bytes": 8226770944,
+    "host_physical_memory_bytes": 16976740352,
+    "logical_cpu_count": 8,
+    "operating_system": "Windows-11-10.0.26300-SP0",
+    "profile_deviation": {
+      "docker_memory_below_annex_a": true,
+      "free_disk_below_annex_a": true,
+      "host_memory_below_annex_a": true
+    },
+    "workspace_disk_free_bytes": 38213984256
+  },
+  "preflight": {
+    "error": "SSLError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /health (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)')))",
+    "passed": false
+  },
+  "profile": {
+    "classification": {
+      "duration_override": "Assumed deviation",
+      "hardware": "Measured",
+      "scale_divisor": "Chosen"
+    },
+    "duration_override_seconds": 10,
+    "seed": 20261201,
+    "standard_scale_divisor": 20
+  },
+  "run_id": "20261202T042828Z-507dad",
+  "scale_divisor": 20,
+  "started_at": "2026-12-02T04:28:28.787863+00:00"
+}

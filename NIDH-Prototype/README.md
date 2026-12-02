@@ -193,6 +193,25 @@ Grafana is provisioned with Prometheus as its default data source.
 
 ## Exam workload and scaling design
 
+### Milestone 4 E1 reconciliation
+
+The E1 runner derives temperature UUIDs from the JSON payload. UTC timestamps
+arrive as `+00:00` strings but the API's Pydantic JSON serialization emits
+`Z`; UUIDv5 therefore differed between the runner's evidence log and the
+database ledger even though the records were accepted and stored. The runner
+now normalizes UTC timestamps to `Z` before calculating expected IDs. Reports
+created before this fix can show temperature IDs as both lost and phantom; do
+not use those reports as valid reconciliation evidence. Confirm a short
+smoke-run reconciles cleanly before starting the standard three 10-minute E1
+repetitions. Reconciliation also fails if a sent request times out without an
+API acknowledgement, even if a worker stores the record afterward; that is an
+uncertain delivery, not a confirmed successful acknowledgement.
+The failed 10-second smoke run also showed heavy CockroachDB CPU pressure while
+vaccination requests were timing out. The ingestion API now inserts ledger rows
+and reads/updates their statuses in batches rather than issuing separate SQL
+round-trips for each record. This optimization needs a fresh smoke run before
+it can be treated as a verified performance improvement.
+
 The target workload is materially larger than the local demonstration:
 
 | Workload | Daily volume | Average rate |

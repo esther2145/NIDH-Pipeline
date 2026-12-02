@@ -1,0 +1,312 @@
+{
+  "elapsed_seconds": 16.25,
+  "experiment": "E1-baseline-1",
+  "hot_district_vaccinations": 61,
+  "measured_or_calculated": {
+    "classification": "Calculated from Annex A national rates",
+    "target_rates": {
+      "temperature_readings_per_second": 2.65,
+      "vaccinations_per_second": 30.55
+    }
+  },
+  "metrics": {
+    "batches_acknowledged": {
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "batches_attempted": {
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "error_rate": {
+      "temperatures": 0.0,
+      "vaccinations": 0.0
+    },
+    "errors": {},
+    "records_acknowledged": {
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "records_attempted": {
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "request_latency_ms": {
+      "temperatures": {
+        "max_ms": 3965.79,
+        "p50_ms": 2698.42,
+        "p95_ms": 3965.79,
+        "p99_ms": 3965.79,
+        "requests": 10
+      },
+      "vaccinations": {
+        "max_ms": 8414.9,
+        "p50_ms": 6423.26,
+        "p95_ms": 8414.9,
+        "p99_ms": 8414.9,
+        "requests": 10
+      }
+    },
+    "response_statuses": {
+      "temperatures": {
+        "200": 10
+      },
+      "vaccinations": {
+        "200": 10
+      }
+    },
+    "skipped_batches": {}
+  },
+  "monitor_errors": [],
+  "passed": false,
+  "queue_drain": {
+    "drained": true,
+    "last_snapshot": {
+      "ack_pending": 0,
+      "bytes": 7089547,
+      "consumers": 5,
+      "experiment": "E1-baseline-1",
+      "messages": 13299,
+      "pending": 0,
+      "stream_names": [
+        "TEMPERATURE",
+        "VACCINATION_P2",
+        "VACCINATION_P1",
+        "VACCINATION_P0",
+        "REJECTED_RECORDS"
+      ],
+      "streams": 5,
+      "timestamp": "2026-12-02T04:54:36.954515+00:00"
+    },
+    "wait_seconds": 26.61
+  },
+  "queue_observations": {
+    "messages_first_sample": 12999,
+    "messages_last_sample": 13299,
+    "peak_ack_pending_messages": 9,
+    "peak_pending_messages": 0,
+    "samples": 9
+  },
+  "reader_mix": {},
+  "reconciliation": {
+    "acknowledged_ids": 331,
+    "expected_rejected_ids": [],
+    "experiment": "E1-baseline-1",
+    "logical_duplicate_groups": [],
+    "lost_ids": [
+      "287567a2-8b57-59d3-a1ee-e311fab78c47",
+      "2966c6df-bdd1-5afb-9910-a7011b95214b",
+      "377395fb-8343-5afc-b40f-32ff910bb72d",
+      "3a808717-8cae-58d6-b01e-af782d9f182a",
+      "415b1b29-efaa-5532-9da4-7a3775631ad6",
+      "4576322a-a233-5a2e-a0a4-0a4d07f6d6ec",
+      "49fa50ee-2de4-5eba-a291-f45fcfc9162c",
+      "635264f4-6ec4-5db1-8aad-50e9490251ea",
+      "7256448f-bc7d-51b2-add5-33f7eac9cea0",
+      "72b46c6e-06e9-5123-a5cb-ef081d84eabd",
+      "73afd5e3-c124-5509-8edc-474fc12c03b1",
+      "8504ce10-afea-5da6-9b4b-40eb174419d9",
+      "961d5850-0b3e-51be-b6c2-c41dcaa51af4",
+      "a287740f-56c2-5491-8cc6-a560106756cf",
+      "b0797321-9a9a-5652-90d7-0b6373738117",
+      "c5e06bff-5a54-592e-b5bd-f081f5cf0d1d",
+      "d491dc98-bb73-58ee-9e27-7d7f7570b367",
+      "d84bb558-bfb5-5344-875f-d4c1cd781425",
+      "e1d9992e-aa82-546b-8d99-68aca1d7d653",
+      "e878146e-7e71-5e69-b4d9-a1a2a80676ea",
+      "eefee578-bcc8-5bec-921f-e891dc84ca0a",
+      "ef50bd00-459f-503a-baa3-62a612437f88",
+      "f0fce6db-4487-5725-82e8-ae640f25bae1",
+      "f39101ce-5d2e-586f-bfcd-c9122448b33b",
+      "f40e9330-1f61-549f-815c-74eb658a885e",
+      "fa5aec65-ef7e-5dd6-9c6a-2d875110261a"
+    ],
+    "pending_ids": [],
+    "phantom_ids": [
+      "1d1afa39-c3ed-5505-81bb-d4dbce1c6e9c",
+      "29d56382-9358-5fa5-a9f1-739f9e9a3758",
+      "316cedb7-12c3-5cee-8813-bdbb200a1503",
+      "41b7f4d1-4849-55a4-894b-034885bcbd61",
+      "469b75e5-24cc-5773-afaa-c9614d5712a1",
+      "50254779-24ea-5d7c-aeb2-c3439adf2092",
+      "52776832-114e-5b12-b2e7-00e9f35fcc73",
+      "5298e235-69a5-5562-94f7-0b4a6181b426",
+      "637102ce-1d6b-50a3-bf94-1c671fe15d52",
+      "7838a8b3-5faf-5ceb-82ec-993a4cc09165",
+      "84c66d47-9bce-5a44-97fb-d607339f2f6b",
+      "8c855273-f9ce-5651-b778-53d0ef4797b5",
+      "8ecfc02c-c85b-5733-9121-36acabe88040",
+      "a5e073a9-c604-5e4a-880c-28397dff2b6b",
+      "a98d8f67-4c2f-5094-9945-31e821acbf11",
+      "aa0cc751-413c-5e97-848a-0f524ba1ab8f",
+      "aaec1e99-a106-5a94-a5fd-cb100f1f79e2",
+      "b01c0365-b227-59be-a122-c1a73ad571d2",
+      "d9edc9f1-16ea-51eb-b448-816b9cedcce3",
+      "dc8e34b9-2a20-597d-a298-26f5cb47a2a6",
+      "e7347631-6ccf-5e79-ae71-b5462384a93a",
+      "ea228a23-e35b-54ce-861f-6674ae5c616e",
+      "ebb9749f-1030-5186-9a8c-346164352d23",
+      "f1073266-d2b8-5172-a578-b61edd8f3402",
+      "fc57a1df-b2ef-57ce-9e31-c6ca052393ab",
+      "ffa7faf5-8f3d-579a-9b1e-2e8642fec781"
+    ],
+    "reconciliation_passed": false,
+    "sent_ids": 331,
+    "stored_ids": 331,
+    "unacknowledged_but_stored_ids": [
+      "1d1afa39-c3ed-5505-81bb-d4dbce1c6e9c",
+      "29d56382-9358-5fa5-a9f1-739f9e9a3758",
+      "316cedb7-12c3-5cee-8813-bdbb200a1503",
+      "41b7f4d1-4849-55a4-894b-034885bcbd61",
+      "469b75e5-24cc-5773-afaa-c9614d5712a1",
+      "50254779-24ea-5d7c-aeb2-c3439adf2092",
+      "52776832-114e-5b12-b2e7-00e9f35fcc73",
+      "5298e235-69a5-5562-94f7-0b4a6181b426",
+      "637102ce-1d6b-50a3-bf94-1c671fe15d52",
+      "7838a8b3-5faf-5ceb-82ec-993a4cc09165",
+      "84c66d47-9bce-5a44-97fb-d607339f2f6b",
+      "8c855273-f9ce-5651-b778-53d0ef4797b5",
+      "8ecfc02c-c85b-5733-9121-36acabe88040",
+      "a5e073a9-c604-5e4a-880c-28397dff2b6b",
+      "a98d8f67-4c2f-5094-9945-31e821acbf11",
+      "aa0cc751-413c-5e97-848a-0f524ba1ab8f",
+      "aaec1e99-a106-5a94-a5fd-cb100f1f79e2",
+      "b01c0365-b227-59be-a122-c1a73ad571d2",
+      "d9edc9f1-16ea-51eb-b448-816b9cedcce3",
+      "dc8e34b9-2a20-597d-a298-26f5cb47a2a6",
+      "e7347631-6ccf-5e79-ae71-b5462384a93a",
+      "ea228a23-e35b-54ce-861f-6674ae5c616e",
+      "ebb9749f-1030-5186-9a8c-346164352d23",
+      "f1073266-d2b8-5172-a578-b61edd8f3402",
+      "fc57a1df-b2ef-57ce-9e31-c6ca052393ab",
+      "ffa7faf5-8f3d-579a-9b1e-2e8642fec781"
+    ],
+    "unexpected_rejected_ids": []
+  },
+  "records_per_second": {
+    "temperatures": 2.6,
+    "vaccinations": 30.5
+  },
+  "repetition": 1,
+  "resource_use": {
+    "nidh-api-https": {
+      "mean_cpu_percent": 2.23,
+      "memory_at_peak_percent": "15.63MiB / 7.662GiB",
+      "peak_cpu_percent": 4.45,
+      "peak_memory_percent": 0.2,
+      "samples": 2
+    },
+    "nidh-dashboard": {
+      "mean_cpu_percent": 1.23,
+      "memory_at_peak_percent": "123.2MiB / 384MiB",
+      "peak_cpu_percent": 1.28,
+      "peak_memory_percent": 32.09,
+      "samples": 2
+    },
+    "nidh-db1": {
+      "mean_cpu_percent": 69.76,
+      "memory_at_peak_percent": "442.8MiB / 768MiB",
+      "peak_cpu_percent": 129.74,
+      "peak_memory_percent": 57.65,
+      "samples": 2
+    },
+    "nidh-db2": {
+      "mean_cpu_percent": 184.99,
+      "memory_at_peak_percent": "498MiB / 768MiB",
+      "peak_cpu_percent": 359.01,
+      "peak_memory_percent": 64.84,
+      "samples": 2
+    },
+    "nidh-db3": {
+      "mean_cpu_percent": 93.98,
+      "memory_at_peak_percent": "500.4MiB / 768MiB",
+      "peak_cpu_percent": 157.65,
+      "peak_memory_percent": 65.16,
+      "samples": 2
+    },
+    "nidh-grafana": {
+      "mean_cpu_percent": 0.2,
+      "memory_at_peak_percent": "56.19MiB / 256MiB",
+      "peak_cpu_percent": 0.25,
+      "peak_memory_percent": 21.95,
+      "samples": 2
+    },
+    "nidh-ingestion-api": {
+      "mean_cpu_percent": 12.21,
+      "memory_at_peak_percent": "47.84MiB / 256MiB",
+      "peak_cpu_percent": 24.23,
+      "peak_memory_percent": 18.69,
+      "samples": 2
+    },
+    "nidh-nats1": {
+      "mean_cpu_percent": 9.05,
+      "memory_at_peak_percent": "23.7MiB / 256MiB",
+      "peak_cpu_percent": 16.37,
+      "peak_memory_percent": 9.26,
+      "samples": 2
+    },
+    "nidh-nats2": {
+      "mean_cpu_percent": 7.7,
+      "memory_at_peak_percent": "41.87MiB / 256MiB",
+      "peak_cpu_percent": 12.44,
+      "peak_memory_percent": 16.36,
+      "samples": 2
+    },
+    "nidh-nats3": {
+      "mean_cpu_percent": 5.56,
+      "memory_at_peak_percent": "30.56MiB / 256MiB",
+      "peak_cpu_percent": 9.39,
+      "peak_memory_percent": 11.94,
+      "samples": 2
+    },
+    "nidh-prometheus": {
+      "mean_cpu_percent": 5.92,
+      "memory_at_peak_percent": "105.9MiB / 256MiB",
+      "peak_cpu_percent": 9.25,
+      "peak_memory_percent": 41.39,
+      "samples": 2
+    },
+    "nidh-prototype-db-lb-1": {
+      "mean_cpu_percent": 5.3,
+      "memory_at_peak_percent": "75.71MiB / 7.662GiB",
+      "peak_cpu_percent": 10.54,
+      "peak_memory_percent": 0.96,
+      "samples": 2
+    },
+    "nidh-prototype-redis-1": {
+      "mean_cpu_percent": 1.14,
+      "memory_at_peak_percent": "3.809MiB / 256MiB",
+      "peak_cpu_percent": 1.53,
+      "peak_memory_percent": 1.49,
+      "samples": 2
+    },
+    "nidh-temperature-processor": {
+      "mean_cpu_percent": 0.84,
+      "memory_at_peak_percent": "21.49MiB / 256MiB",
+      "peak_cpu_percent": 1.25,
+      "peak_memory_percent": 8.4,
+      "samples": 2
+    },
+    "nidh-vaccination-processor": {
+      "mean_cpu_percent": 1.05,
+      "memory_at_peak_percent": "20.91MiB / 256MiB",
+      "peak_cpu_percent": 2.0,
+      "peak_memory_percent": 8.17,
+      "samples": 2
+    }
+  },
+  "saturated": false,
+  "saturation_reason": null,
+  "scale_divisor": 20,
+  "scheduled_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "scheduled_seconds": 10,
+  "target_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "vaccinations_generated": 305,
+  "virtual_users": 0
+}

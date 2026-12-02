@@ -369,20 +369,24 @@ async def _publish_batch(
                             status_code=409,
                             detail="Batch payload conflicts",
                         )
-                    for index in range(len(records)):
-                        await conn.execute(
-                            """
-                            INSERT INTO ingestion_batch_records
-                                (idempotency_key, record_index, record_id,
-                                 record_hash, status)
-                            VALUES ($1, $2, $3, $4, 'pending')
-                            ON CONFLICT (idempotency_key, record_index) DO NOTHING
-                            """,
-                            scoped_key,
-                            index,
-                            record_ids[index],
-                            record_hashes[index],
-                        )
+                    await conn.execute(
+                        """
+                        INSERT INTO ingestion_batch_records
+                            (idempotency_key, record_index, record_id,
+                             record_hash, status)
+                        SELECT $1, record_index, record_id, record_hash, 'pending'
+                        FROM UNNEST(
+                            $2::INT[],
+                            $3::UUID[],
+                            $4::STRING[]
+                        ) AS records(record_index, record_id, record_hash)
+                        ON CONFLICT (idempotency_key, record_index) DO NOTHING
+                        """,
+                        scoped_key,
+                        list(range(len(records))),
+                        record_ids,
+                        record_hashes,
+                    )
 
                 async with conn.transaction():
                     batch = await conn.fetchrow(
@@ -403,16 +407,26 @@ async def _publish_batch(
                             "message": "Batch was already durably accepted.",
                         }
 
-                    for index, record in enumerate(records):
-                        saved = await conn.fetchrow(
-                            """
-                            SELECT status FROM ingestion_batch_records
-                            WHERE idempotency_key = $1 AND record_index = $2
-                            """,
-                            scoped_key,
-                            index,
+                    saved_rows = await conn.fetch(
+                        """
+                        SELECT record_index, status
+                        FROM ingestion_batch_records
+                        WHERE idempotency_key = $1
+                        """,
+                        scoped_key,
+                    )
+                    statuses = {
+                        row["record_index"]: row["status"] for row in saved_rows
+                    }
+                    expected_indexes = set(range(len(records)))
+                    if set(statuses) != expected_indexes:
+                        raise RuntimeError(
+                            "Batch ledger does not contain the expected record indexes"
                         )
-                        if saved and saved["status"] in {
+
+                    published_indexes = []
+                    for index, record in enumerate(records):
+                        if statuses[index] in {
                             "published",
                             "stored",
                             "rejected",
@@ -435,15 +449,19 @@ async def _publish_batch(
                                 "NIDH-Record-ID": str(record_ids[index]),
                             },
                         )
+                        published_indexes.append(index)
+
+                    if published_indexes:
                         await conn.execute(
                             """
                             UPDATE ingestion_batch_records
                             SET status = 'published'
-                            WHERE idempotency_key = $1 AND record_index = $2
+                            WHERE idempotency_key = $1
+                              AND record_index = ANY($2::INT[])
                               AND status = 'pending'
                             """,
                             scoped_key,
-                            index,
+                            published_indexes,
                         )
 
                     await conn.execute(

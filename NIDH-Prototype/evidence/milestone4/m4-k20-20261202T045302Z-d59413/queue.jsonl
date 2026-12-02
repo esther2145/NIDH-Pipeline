@@ -1,0 +1,2 @@
+{"ack_pending":9,"bytes":6308102,"consumers":5,"experiment":"E1-baseline-1","messages":12686,"pending":0,"stream_names":["TEMPERATURE","VACCINATION_P2","VACCINATION_P1","VACCINATION_P0","REJECTED_RECORDS"],"streams":5,"timestamp":"2026-12-02T04:53:18.243586+00:00"}
+{"ack_pending":10,"bytes":6664137,"consumers":5,"experiment":"E1-baseline-1","messages":12965,"pending":0,"stream_names":["TEMPERATURE","VACCINATION_P2","VACCINATION_P1","VACCINATION_P0","REJECTED_RECORDS"],"streams":5,"timestamp":"2026-12-02T04:53:26.877313+00:00"}

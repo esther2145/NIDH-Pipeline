@@ -1,0 +1,231 @@
+{
+  "elapsed_seconds": 14.8,
+  "experiment": "E1-baseline-1",
+  "hot_district_vaccinations": 61,
+  "measured_or_calculated": {
+    "classification": "Calculated from Annex A national rates",
+    "target_rates": {
+      "temperature_readings_per_second": 2.65,
+      "vaccinations_per_second": 30.55
+    }
+  },
+  "metrics": {
+    "batches_acknowledged": {
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "batches_attempted": {
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "error_rate": {
+      "temperatures": 0.0,
+      "vaccinations": 0.0
+    },
+    "errors": {},
+    "records_acknowledged": {
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "records_attempted": {
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "request_latency_ms": {
+      "temperatures": {
+        "max_ms": 2715.93,
+        "p50_ms": 2545.03,
+        "p95_ms": 2715.93,
+        "p99_ms": 2715.93,
+        "requests": 10
+      },
+      "vaccinations": {
+        "max_ms": 5917.57,
+        "p50_ms": 4930.6,
+        "p95_ms": 5917.57,
+        "p99_ms": 5917.57,
+        "requests": 10
+      }
+    },
+    "response_statuses": {
+      "temperatures": {
+        "200": 10
+      },
+      "vaccinations": {
+        "200": 10
+      }
+    },
+    "skipped_batches": {}
+  },
+  "monitor_errors": [],
+  "passed": true,
+  "queue_drain": {
+    "drained": true,
+    "last_snapshot": {
+      "ack_pending": 0,
+      "bytes": 8353654,
+      "consumers": 5,
+      "experiment": "E1-baseline-1",
+      "messages": 14292,
+      "pending": 0,
+      "stream_names": [
+        "TEMPERATURE",
+        "VACCINATION_P2",
+        "VACCINATION_P1",
+        "VACCINATION_P0",
+        "REJECTED_RECORDS"
+      ],
+      "streams": 5,
+      "timestamp": "2026-12-02T05:28:51.334334+00:00"
+    },
+    "wait_seconds": 26.52
+  },
+  "queue_observations": {
+    "messages_first_sample": 13983,
+    "messages_last_sample": 14292,
+    "peak_ack_pending_messages": 9,
+    "peak_pending_messages": 0,
+    "samples": 9
+  },
+  "reader_mix": {},
+  "reconciliation": {
+    "acknowledged_ids": 331,
+    "expected_rejected_ids": [],
+    "experiment": "E1-baseline-1",
+    "logical_duplicate_groups": [],
+    "lost_ids": [],
+    "pending_ids": [],
+    "phantom_ids": [],
+    "reconciliation_passed": true,
+    "sent_ids": 331,
+    "stored_ids": 331,
+    "unacknowledged_but_stored_ids": [],
+    "unexpected_rejected_ids": []
+  },
+  "records_per_second": {
+    "temperatures": 2.6,
+    "vaccinations": 30.5
+  },
+  "repetition": 1,
+  "resource_use": {
+    "nidh-api-https": {
+      "mean_cpu_percent": 0.2,
+      "memory_at_peak_percent": "14.68MiB / 7.662GiB",
+      "peak_cpu_percent": 0.39,
+      "peak_memory_percent": 0.19,
+      "samples": 2
+    },
+    "nidh-dashboard": {
+      "mean_cpu_percent": 0.96,
+      "memory_at_peak_percent": "123.2MiB / 384MiB",
+      "peak_cpu_percent": 1.11,
+      "peak_memory_percent": 32.09,
+      "samples": 2
+    },
+    "nidh-db1": {
+      "mean_cpu_percent": 48.5,
+      "memory_at_peak_percent": "434MiB / 768MiB",
+      "peak_cpu_percent": 81.3,
+      "peak_memory_percent": 56.51,
+      "samples": 2
+    },
+    "nidh-db2": {
+      "mean_cpu_percent": 130.78,
+      "memory_at_peak_percent": "498.3MiB / 768MiB",
+      "peak_cpu_percent": 248.64,
+      "peak_memory_percent": 64.89,
+      "samples": 2
+    },
+    "nidh-db3": {
+      "mean_cpu_percent": 53.16,
+      "memory_at_peak_percent": "504.9MiB / 768MiB",
+      "peak_cpu_percent": 93.93,
+      "peak_memory_percent": 65.75,
+      "samples": 2
+    },
+    "nidh-grafana": {
+      "mean_cpu_percent": 0.25,
+      "memory_at_peak_percent": "55.84MiB / 256MiB",
+      "peak_cpu_percent": 0.3,
+      "peak_memory_percent": 21.81,
+      "samples": 2
+    },
+    "nidh-ingestion-api": {
+      "mean_cpu_percent": 8.54,
+      "memory_at_peak_percent": "47.99MiB / 256MiB",
+      "peak_cpu_percent": 16.81,
+      "peak_memory_percent": 18.75,
+      "samples": 2
+    },
+    "nidh-nats1": {
+      "mean_cpu_percent": 12.8,
+      "memory_at_peak_percent": "14.8MiB / 256MiB",
+      "peak_cpu_percent": 22.18,
+      "peak_memory_percent": 5.78,
+      "samples": 2
+    },
+    "nidh-nats2": {
+      "mean_cpu_percent": 13.34,
+      "memory_at_peak_percent": "44.88MiB / 256MiB",
+      "peak_cpu_percent": 21.26,
+      "peak_memory_percent": 17.53,
+      "samples": 2
+    },
+    "nidh-nats3": {
+      "mean_cpu_percent": 8.46,
+      "memory_at_peak_percent": "20.21MiB / 256MiB",
+      "peak_cpu_percent": 14.38,
+      "peak_memory_percent": 7.9,
+      "samples": 2
+    },
+    "nidh-prometheus": {
+      "mean_cpu_percent": 0.01,
+      "memory_at_peak_percent": "111.9MiB / 256MiB",
+      "peak_cpu_percent": 0.01,
+      "peak_memory_percent": 43.73,
+      "samples": 2
+    },
+    "nidh-prototype-db-lb-1": {
+      "mean_cpu_percent": 4.83,
+      "memory_at_peak_percent": "74.98MiB / 7.662GiB",
+      "peak_cpu_percent": 9.54,
+      "peak_memory_percent": 0.96,
+      "samples": 2
+    },
+    "nidh-prototype-redis-1": {
+      "mean_cpu_percent": 1.36,
+      "memory_at_peak_percent": "3.809MiB / 256MiB",
+      "peak_cpu_percent": 1.49,
+      "peak_memory_percent": 1.49,
+      "samples": 2
+    },
+    "nidh-temperature-processor": {
+      "mean_cpu_percent": 1.02,
+      "memory_at_peak_percent": "21.74MiB / 256MiB",
+      "peak_cpu_percent": 1.46,
+      "peak_memory_percent": 8.49,
+      "samples": 2
+    },
+    "nidh-vaccination-processor": {
+      "mean_cpu_percent": 3.79,
+      "memory_at_peak_percent": "21.2MiB / 256MiB",
+      "peak_cpu_percent": 7.38,
+      "peak_memory_percent": 8.28,
+      "samples": 2
+    }
+  },
+  "saturated": false,
+  "saturation_reason": null,
+  "scale_divisor": 20,
+  "scheduled_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "scheduled_seconds": 10,
+  "target_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "vaccinations_generated": 305,
+  "virtual_users": 0
+}

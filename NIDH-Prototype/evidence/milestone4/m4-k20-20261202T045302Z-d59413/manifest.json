@@ -1,0 +1,58 @@
+{
+  "api_url": "https://localhost:8443",
+  "expected_rejected_ids": [],
+  "experiments": [],
+  "hardware_warnings": [
+    "Host physical memory is below Annex A's 16 GiB reference.",
+    "Docker memory allocation is below Annex A's 16 GiB reference.",
+    "Free workspace disk is below Annex A's 40 GiB reference."
+  ],
+  "measured_environment": {
+    "annex_a_reference": {
+      "free_disk_minimum_bytes": 42949672960,
+      "logical_cpus_minimum": 4,
+      "memory_minimum_bytes": 17179869184
+    },
+    "classification": "Measured",
+    "docker_cpu_count": 8,
+    "docker_memory_bytes": 8226770944,
+    "host_physical_memory_bytes": 16976740352,
+    "logical_cpu_count": 8,
+    "operating_system": "Windows-11-10.0.26300-SP0",
+    "profile_deviation": {
+      "docker_memory_below_annex_a": true,
+      "free_disk_below_annex_a": true,
+      "host_memory_below_annex_a": true
+    },
+    "workspace_disk_free_bytes": 38217576448
+  },
+  "preflight": {
+    "api_health": {
+      "database_connected": true,
+      "nats_connected": true,
+      "status": "healthy"
+    },
+    "ca_bundle_configured": true,
+    "classification": "Measured preflight",
+    "database_select_1": "1",
+    "jetstream": {
+      "ack_pending": 0,
+      "consumers": 5,
+      "pending": 0,
+      "streams": 5
+    }
+  },
+  "profile": {
+    "classification": {
+      "duration_override": "Assumed deviation",
+      "hardware": "Measured",
+      "scale_divisor": "Chosen"
+    },
+    "duration_override_seconds": 10,
+    "seed": 20261201,
+    "standard_scale_divisor": 20
+  },
+  "run_id": "20261202T045302Z-d59413",
+  "scale_divisor": 20,
+  "started_at": "2026-12-02T04:53:02.419401+00:00"
+}

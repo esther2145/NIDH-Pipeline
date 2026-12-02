@@ -433,8 +433,12 @@ class Profile:
 
 
 def temperature_record_id(record: dict[str, object]) -> str:
+    canonical_record = dict(record)
+    timestamp = canonical_record.get("ts")
+    if isinstance(timestamp, str) and timestamp.endswith("+00:00"):
+        canonical_record["ts"] = f"{timestamp[:-6]}Z"
     canonical = json.dumps(
-        record,
+        canonical_record,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=True,
@@ -862,6 +866,27 @@ def read_log(path: Path, experiment: str) -> list[dict[str, Any]]:
     return [row for row in rows if row.get("experiment") == experiment]
 
 
+def reconciliation_passed(
+    sent_ids: set[str],
+    acknowledged_ids: set[str],
+    lost_ids: list[str],
+    phantom_ids: list[str],
+    unacknowledged_stored_ids: list[str],
+    unexpected_rejected_ids: list[str],
+    pending_ids: list[str],
+    logical_duplicate_groups: list[dict[str, Any]],
+) -> bool:
+    return not (
+        sent_ids - acknowledged_ids
+        or lost_ids
+        or phantom_ids
+        or unacknowledged_stored_ids
+        or unexpected_rejected_ids
+        or pending_ids
+        or logical_duplicate_groups
+    )
+
+
 async def reconcile_experiment(
     evidence: Evidence,
     experiment: str,
@@ -958,6 +983,7 @@ async def reconcile_experiment(
 
     phantom_ids = sorted(stored_ids - sent_ids)
     lost_ids = sorted(ack_ids - stored_ids - expected_rejected)
+    unacknowledged_sent_ids = sorted(sent_ids - ack_ids)
     unacknowledged_stored_ids = sorted(stored_ids - ack_ids)
     pending_ids = sorted(
         record_id
@@ -972,6 +998,7 @@ async def reconcile_experiment(
         "stored_ids": len(stored_ids),
         "lost_ids": lost_ids,
         "phantom_ids": phantom_ids,
+        "unacknowledged_sent_ids": unacknowledged_sent_ids,
         "unacknowledged_but_stored_ids": unacknowledged_stored_ids,
         "expected_rejected_ids": sorted(expected_rejected),
         "unexpected_rejected_ids": unexpected_rejected,
@@ -985,12 +1012,15 @@ async def reconcile_experiment(
             }
             for row in logical_duplicate_rows
         ],
-        "reconciliation_passed": not (
-            lost_ids
-            or phantom_ids
-            or unexpected_rejected
-            or pending_ids
-            or logical_duplicate_rows
+        "reconciliation_passed": reconciliation_passed(
+            sent_ids,
+            ack_ids,
+            lost_ids,
+            phantom_ids,
+            unacknowledged_stored_ids,
+            unexpected_rejected,
+            pending_ids,
+            logical_duplicate_rows,
         ),
     }
 
