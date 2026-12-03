@@ -28,6 +28,11 @@ API_URL = os.getenv("NIDH_API_URL", "https://localhost:8443")
 CA_BUNDLE = os.getenv("NIDH_CA_BUNDLE") or True
 DB_URL = os.getenv("NIDH_TEST_DB_URL", "postgresql://root@localhost:26257/nidh")
 NATS_MONITOR_URL = os.getenv("NIDH_NATS_MONITOR_URL", "http://localhost:8222")
+NATS_NODE_SERVICES = {
+    "nidh-nats1": "nats1",
+    "nidh-nats2": "nats2",
+    "nidh-nats3": "nats3",
+}
 OUTPUT_ROOT = ROOT / "evidence" / "milestone4"
 SCALE_DIVISORS = (20, 10, 5, 2, 1)
 NATIONAL_BASELINE_VACCINATIONS = 611
@@ -219,29 +224,172 @@ class Metrics:
 def queue_snapshot() -> dict[str, Any]:
     response = requests.get(
         f"{NATS_MONITOR_URL}/jsz",
-        params={"streams": "true", "consumers": "true"},
+        params={
+            "streams": "true",
+            "consumers": "true",
+            "config": "true",
+        },
         timeout=5,
     )
     response.raise_for_status()
     payload = response.json()
-    pending = 0
-    ack_pending = 0
+    accounts = payload.get("account_details")
+    if not isinstance(accounts, list):
+        raise ValueError("JetStream monitoring response has no account details")
+
+    stream_details = [
+        stream
+        for account in accounts
+        if isinstance(account, dict)
+        for stream in (
+            account.get("stream_detail")
+            if isinstance(account.get("stream_detail"), list)
+            else []
+        )
+        if isinstance(stream, dict)
+    ]
+    if not stream_details:
+        raise ValueError("JetStream monitoring response has no streams")
+
+    leader_by_consumer: dict[tuple[str, str], str] = {}
     streams = []
-    for account in payload.get("account_details", []):
-        for stream in account.get("stream_detail", []):
-            streams.append(stream.get("name", "unknown"))
-            for consumer in stream.get("consumer_detail", []):
-                pending += int(consumer.get("num_pending", 0))
-                ack_pending += int(consumer.get("num_ack_pending", 0))
+    messages = 0
+    bytes_stored = 0
+    for stream in stream_details:
+        stream_name = stream.get("name")
+        state = stream.get("state")
+        if not stream_name or not isinstance(state, dict):
+            raise ValueError("JetStream stream state is incomplete")
+        streams.append(stream_name)
+        try:
+            messages += int(state["messages"])
+            bytes_stored += int(state["bytes"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(
+                f"JetStream stream counters are invalid for {stream_name}"
+            ) from error
+        consumers = stream.get("consumer_detail", [])
+        if not isinstance(consumers, list):
+            raise ValueError(
+                f"JetStream consumer details are invalid for {stream_name}"
+            )
+        for consumer in consumers:
+            if not isinstance(consumer, dict):
+                raise ValueError(
+                    f"JetStream consumer state is invalid for {stream_name}"
+                )
+            consumer_name = consumer.get("name")
+            leader = (consumer.get("cluster") or {}).get("leader")
+            if not consumer_name or not leader:
+                raise ValueError(
+                    f"JetStream consumer state is incomplete for {stream_name}"
+                )
+            if leader not in NATS_NODE_SERVICES:
+                raise ValueError(
+                    f"Unknown JetStream consumer leader {leader!r}"
+                )
+            leader_by_consumer[(stream_name, consumer_name)] = leader
+
+    if not leader_by_consumer:
+        raise ValueError("JetStream monitoring response has no consumers")
+
+    leader_payloads: dict[str, dict[str, Any]] = {}
+    # Followers can report stale zero-pending counters for active consumers.
+    for leader in set(leader_by_consumer.values()):
+        service = NATS_NODE_SERVICES[leader]
+        result = subprocess.run(
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                service,
+                "wget",
+                "-qO-",
+                "http://localhost:8222/jsz?streams=true&consumers=true&config=true",
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        leader_payload = json.loads(result.stdout)
+        if not isinstance(leader_payload, dict):
+            raise ValueError(f"Invalid JetStream response from {leader}")
+        leader_payloads[leader] = leader_payload
+
+    consumer_details = []
+    for (stream_name, consumer_name), leader in leader_by_consumer.items():
+        leader_accounts = leader_payloads[leader].get("account_details")
+        if not isinstance(leader_accounts, list):
+            raise ValueError(f"JetStream leader {leader} returned no account details")
+        leader_streams = [
+            stream
+            for account in leader_accounts
+            if isinstance(account, dict)
+            for stream in (
+                account.get("stream_detail")
+                if isinstance(account.get("stream_detail"), list)
+                else []
+            )
+            if isinstance(stream, dict) and stream.get("name") == stream_name
+        ]
+        if len(leader_streams) != 1:
+            raise ValueError(
+                f"JetStream leader {leader} did not return stream {stream_name}"
+            )
+        leader_consumer_details = leader_streams[0].get("consumer_detail", [])
+        if not isinstance(leader_consumer_details, list):
+            raise ValueError(
+                f"JetStream consumers are invalid for {stream_name}"
+            )
+        leader_consumers = [
+            consumer
+            for consumer in leader_consumer_details
+            if isinstance(consumer, dict)
+            if consumer.get("name") == consumer_name
+        ]
+        if len(leader_consumers) != 1:
+            raise ValueError(
+                f"JetStream leader {leader} did not return consumer {consumer_name}"
+            )
+        consumer = leader_consumers[0]
+        if (consumer.get("cluster") or {}).get("leader") != leader:
+            raise ValueError(
+                f"JetStream leadership changed while sampling {consumer_name}"
+            )
+        delivered = consumer.get("delivered") or {}
+        ack_floor = consumer.get("ack_floor") or {}
+        try:
+            pending = int(consumer["num_pending"])
+            ack_pending = int(consumer["num_ack_pending"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(
+                f"JetStream counters are invalid for {consumer_name}"
+            ) from error
+        consumer_details.append(
+            {
+                "stream": stream_name,
+                "consumer": consumer_name,
+                "leader": leader,
+                "delivered_stream_seq": delivered.get("stream_seq"),
+                "ack_floor_stream_seq": ack_floor.get("stream_seq"),
+                "pending": pending,
+                "ack_pending": ack_pending,
+            }
+        )
+
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "messages": payload.get("messages", 0),
-        "bytes": payload.get("bytes", 0),
-        "streams": payload.get("streams", 0),
-        "consumers": payload.get("consumers", 0),
-        "pending": pending,
-        "ack_pending": ack_pending,
+        "messages": messages,
+        "bytes": bytes_stored,
+        "streams": len(streams),
+        "consumers": len(consumer_details),
+        "pending": sum(item["pending"] for item in consumer_details),
+        "ack_pending": sum(item["ack_pending"] for item in consumer_details),
         "stream_names": streams,
+        "consumer_details": consumer_details,
     }
 
 
@@ -356,7 +504,11 @@ class Monitor:
                     sample = sampler()
                     sample["experiment"] = self.experiment
                     json_line(path, sample, self.evidence.lock)
-                except (requests.RequestException, subprocess.SubprocessError, ValueError) as error:
+                except (
+                    requests.RequestException,
+                    subprocess.SubprocessError,
+                    ValueError,
+                ) as error:
                     self.errors.append(f"{path.name}: {error}")
             self.stop_event.wait(self.interval)
 
@@ -791,7 +943,11 @@ def wait_for_drain(
                     }
             else:
                 clear_samples = 0
-        except requests.RequestException as error:
+        except (
+            requests.RequestException,
+            subprocess.SubprocessError,
+            ValueError,
+        ) as error:
             errors.append(str(error))
         time.sleep(2)
     return {

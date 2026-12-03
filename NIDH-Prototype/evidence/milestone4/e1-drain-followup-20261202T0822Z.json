@@ -1,0 +1,162 @@
+{
+  "purpose": "Read-only diagnosis of the standard E1 post-run vaccination backlog",
+  "e1_run_id": "20261202T064400Z-a028e4",
+  "no_new_load_submitted": true,
+  "queue_snapshot": {
+    "observed_at": "2026-12-02T08:22:12.286643+00:00",
+    "pending": 21218,
+    "ack_pending": 10,
+    "vaccination_consumers": [
+      {
+        "stream": "VACCINATION_P0",
+        "consumer": "processor_p0",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9675,
+        "ack_floor_stream_seq": 9675,
+        "pending": 7059,
+        "ack_pending": 0
+      },
+      {
+        "stream": "VACCINATION_P1",
+        "consumer": "processor_p1",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9659,
+        "ack_floor_stream_seq": 9649,
+        "pending": 7212,
+        "ack_pending": 10
+      },
+      {
+        "stream": "VACCINATION_P2",
+        "consumer": "processor_p2",
+        "leader": "nidh-nats3",
+        "delivered_stream_seq": 9571,
+        "ack_floor_stream_seq": 9571,
+        "pending": 6947,
+        "ack_pending": 0
+      }
+    ],
+    "temperature_consumers_pending": 0,
+    "temperature_consumers_ack_pending": 0
+  },
+  "ledger_snapshot": {
+    "observed_at": "2026-12-02T08:05:36.119629+00:00",
+    "published_rows": 22581,
+    "published_with_physical_rows": 1,
+    "stored_rows": 21348,
+    "stored_with_physical_rows": 21348,
+    "expected_rows": 43929
+  },
+  "worker_sample": {
+    "first_processed_at": "2026-12-02T08:04:35.355322777Z",
+    "last_processed_at": "2026-12-02T08:08:03.963209085Z",
+    "sampled_log_lines": 500,
+    "processing_errors": 0,
+    "rejections": 0,
+    "note": "The log command was capped at 500 lines, so this is a bounded sample, not a full five-minute count."
+  },
+  "schema_retry_repair": {
+    "schema_container_started_at": "2026-12-02T07:58:21.686934742Z",
+    "schema_error": "could not parse \"0000000008\" as type int",
+    "cause": "Casting a zero-padded child ID substring directly to INT fails in CockroachDB.",
+    "fix": "Cast the substring to DECIMAL before converting to INT in database/init.sql.",
+    "runtime_validation": "The corrected cast returned 8; the live db-schema run inserted one child allocator row and exited with status 0 after creating indexes.",
+    "e1_timing_check": "The E1 JetStream streams' last published message timestamp was 2026-12-02T07:26:28Z, before the schema container started. This post-run schema issue is not established as the cause of the E1 benchmark failure."
+  },
+  "resource_sample": {
+    "vaccination_processor_cpu_percent": 0.7,
+    "cockroach_db1_cpu_percent": 479.33,
+    "cockroach_db2_cpu_percent": 164.85,
+    "cockroach_db3_cpu_percent": 131.01,
+    "note": "Single docker stats sample taken around the queue snapshot; CPU can exceed 100% across multiple cores."
+  },
+  "latest_follow_up": {
+    "observed_at": "2026-12-02T08:26:54.440665+00:00",
+    "queue_pending": 20848,
+    "queue_ack_pending": 11,
+    "vaccination_consumers": [
+      {
+        "stream": "VACCINATION_P0",
+        "consumer": "processor_p0",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9805,
+        "ack_floor_stream_seq": 9796,
+        "pending": 6929,
+        "ack_pending": 9
+      },
+      {
+        "stream": "VACCINATION_P1",
+        "consumer": "processor_p1",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9779,
+        "ack_floor_stream_seq": 9779,
+        "pending": 7092,
+        "ack_pending": 0
+      },
+      {
+        "stream": "VACCINATION_P2",
+        "consumer": "processor_p2",
+        "leader": "nidh-nats3",
+        "delivered_stream_seq": 9691,
+        "ack_floor_stream_seq": 9689,
+        "pending": 6827,
+        "ack_pending": 2
+      }
+    ],
+    "temperature_pending": 0,
+    "temperature_ack_pending": 0,
+    "cockroach_cpu_percent": {
+      "db1": 367.33,
+      "db2": 366.47,
+      "db3": 317.2
+    },
+    "vaccination_processor_cpu_percent": 0.92,
+    "active_schema_change_gc_jobs": 3,
+    "schema_container_status": "Exited (0)"
+  },
+  "later_queue_check": {
+    "observed_at": "2026-12-02T08:34:50.374192+00:00",
+    "pending": 20218,
+    "ack_pending": 3,
+    "vaccination_consumers": [
+      {
+        "stream": "VACCINATION_P0",
+        "consumer": "processor_p0",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 10015,
+        "ack_floor_stream_seq": 10012,
+        "pending": 6719,
+        "ack_pending": 3
+      },
+      {
+        "stream": "VACCINATION_P1",
+        "consumer": "processor_p1",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9999,
+        "ack_floor_stream_seq": 9999,
+        "pending": 6872,
+        "ack_pending": 0
+      },
+      {
+        "stream": "VACCINATION_P2",
+        "consumer": "processor_p2",
+        "leader": "nidh-nats3",
+        "delivered_stream_seq": 9891,
+        "ack_floor_stream_seq": 9891,
+        "pending": 6627,
+        "ack_pending": 0
+      }
+    ],
+    "temperature_pending": 0,
+    "temperature_ack_pending": 0,
+    "cockroach_cpu_percent": {
+      "db1": 451.41,
+      "db2": 374.37,
+      "db3": 55.8
+    },
+    "vaccination_processor_cpu_percent": 2.24,
+    "active_schema_change_gc_jobs": 3,
+    "schema_container_status": "Exited (0)",
+    "note": "The backlog fell by 630 messages from the 08:26:54Z snapshot, about 1.3 messages/s over that interval."
+  },
+  "decision": "Do not run a smoke or load test until the leader-side queue is drained and every E1 vaccination record is stored and reconciled."
+}

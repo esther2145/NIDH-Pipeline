@@ -1,0 +1,59 @@
+{
+  "all_repetitions_passed": true,
+  "experiment": "E1-baseline-summary",
+  "repetitions": 3,
+  "spread": {
+    "records_per_second": {
+      "temperatures": {
+        "classification": "Measured",
+        "maximum": 2.6,
+        "mean": 2.6,
+        "minimum": 2.6,
+        "repetitions": [
+          2.6,
+          2.6,
+          2.6
+        ],
+        "standard_deviation": 0.0
+      },
+      "vaccinations": {
+        "classification": "Measured",
+        "maximum": 30.5,
+        "mean": 30.5,
+        "minimum": 30.5,
+        "repetitions": [
+          30.5,
+          30.5,
+          30.5
+        ],
+        "standard_deviation": 0.0
+      }
+    },
+    "request_latency_ms": {
+      "temperatures": {
+        "classification": "Measured",
+        "maximum": 3459.8,
+        "mean": 3090.7,
+        "minimum": 2605.59,
+        "repetitions": [
+          2605.59,
+          3206.72,
+          3459.8
+        ],
+        "standard_deviation": 358.25
+      },
+      "vaccinations": {
+        "classification": "Measured",
+        "maximum": 7794.37,
+        "mean": 5977.82,
+        "minimum": 4318.22,
+        "repetitions": [
+          4318.22,
+          7794.37,
+          5820.88
+        ],
+        "standard_deviation": 1423.46
+      }
+    }
+  }
+}

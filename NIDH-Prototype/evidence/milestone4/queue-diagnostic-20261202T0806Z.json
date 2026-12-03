@@ -1,0 +1,69 @@
+{
+  "purpose": "Read-only follow-up to standard E1; no workload was submitted",
+  "run_id": "20261202T064400Z-a028e4",
+  "finding": "The original queue monitor read follower consumer counters. Current consumer leaders show a substantial vaccination backlog; do not treat the original zero-pending snapshots as proof of drain.",
+  "jetstream_snapshot": {
+    "observed_at": "2026-12-02T08:06:12.991546+00:00",
+    "streams": 5,
+    "messages": 63695,
+    "consumers": 5,
+    "pending": 22508,
+    "ack_pending": 10,
+    "consumers_by_leader": [
+      {
+        "stream": "VACCINATION_P0",
+        "consumer": "processor_p0",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9245,
+        "ack_floor_stream_seq": 9245,
+        "pending": 7489,
+        "ack_pending": 0
+      },
+      {
+        "stream": "VACCINATION_P1",
+        "consumer": "processor_p1",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 9229,
+        "ack_floor_stream_seq": 9229,
+        "pending": 7642,
+        "ack_pending": 0
+      },
+      {
+        "stream": "VACCINATION_P2",
+        "consumer": "processor_p2",
+        "leader": "nidh-nats3",
+        "delivered_stream_seq": 9141,
+        "ack_floor_stream_seq": 9131,
+        "pending": 7377,
+        "ack_pending": 10
+      },
+      {
+        "stream": "TEMPERATURE",
+        "consumer": "temperature_processor",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 203,
+        "ack_floor_stream_seq": 203,
+        "pending": 0,
+        "ack_pending": 0
+      },
+      {
+        "stream": "TEMPERATURE",
+        "consumer": "temperature_processor_all",
+        "leader": "nidh-nats2",
+        "delivered_stream_seq": 13575,
+        "ack_floor_stream_seq": 13575,
+        "pending": 0,
+        "ack_pending": 0
+      }
+    ]
+  },
+  "vaccination_ledger_snapshot": {
+    "observed_at": "2026-12-02T08:05:36.119629+00:00",
+    "published_rows": 22581,
+    "published_with_physical_rows": 1,
+    "stored_rows": 21348,
+    "stored_with_physical_rows": 21348,
+    "expected_rows": 43929
+  },
+  "decision": "Do not run the controlled smoke or E2-E6 until leader-side pending and acknowledgement counts reach zero and all expected records reconcile."
+}

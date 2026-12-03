@@ -50,6 +50,12 @@ CREATE TABLE IF NOT EXISTS nidh.temperature_sensor_summary (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS nidh.child_id_allocator (
+    allocator_id INT PRIMARY KEY CHECK (allocator_id = 1),
+    next_child_number INT NOT NULL
+        CHECK (next_child_number >= 100000 AND next_child_number <= 1000000)
+);
+
 CREATE TABLE IF NOT EXISTS nidh.ingestion_batches (
     idempotency_key STRING PRIMARY KEY,
     payload_hash STRING NOT NULL,
@@ -220,6 +226,18 @@ ALTER TABLE nidh.vaccination_records
 ALTER TABLE nidh.vaccination_records
     ALTER COLUMN payload SET NOT NULL;
 
+INSERT INTO nidh.child_id_allocator (allocator_id, next_child_number)
+SELECT 1, GREATEST(
+    100000,
+    COALESCE(
+        MAX(CAST(CAST(SUBSTRING(child_id, 5) AS DECIMAL) AS INT)) + 1,
+        100000
+    )
+)
+FROM nidh.vaccination_records
+WHERE child_id LIKE 'SYN-%' AND LENGTH(child_id) = 14
+ON CONFLICT (allocator_id) DO NOTHING;
+
 ALTER TABLE nidh.temperature_records
     ADD COLUMN IF NOT EXISTS record_hash STRING;
 UPDATE nidh.temperature_records SET record_hash = ''
@@ -258,11 +276,21 @@ CREATE INDEX IF NOT EXISTS vaccination_district_idx
     ON nidh.vaccination_records (district);
 CREATE INDEX IF NOT EXISTS vaccination_district_id_idx
     ON nidh.vaccination_records (district_id);
+CREATE INDEX IF NOT EXISTS vaccination_child_idx
+    ON nidh.vaccination_records (child_id);
+CREATE INDEX IF NOT EXISTS vaccination_district_child_idx
+    ON nidh.vaccination_records (district_id, child_id);
 CREATE INDEX IF NOT EXISTS idx_vaccination_facility_district
     ON nidh.vaccination_records (facility_id, district_id);
 CREATE INDEX IF NOT EXISTS temperature_recorded_at_idx
     ON nidh.temperature_records (recorded_at DESC);
 CREATE INDEX IF NOT EXISTS temperature_ts_idx
     ON nidh.temperature_records (ts DESC);
+CREATE INDEX IF NOT EXISTS temperature_alerts_ts_idx
+    ON nidh.temperature_records (status, ts DESC);
+CREATE INDEX IF NOT EXISTS temperature_alert_facility_ts_idx
+    ON nidh.temperature_records (status, facility_id, ts DESC);
+CREATE INDEX IF NOT EXISTS temperature_sensor_ts_idx
+    ON nidh.temperature_records (sensor_id, ts DESC);
 CREATE INDEX IF NOT EXISTS read_audit_time_idx
     ON nidh.read_audit_log (occurred_at DESC);

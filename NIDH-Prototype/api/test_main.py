@@ -31,6 +31,7 @@ class FakeConnection:
         self.record_count = None
         self.record_statuses = {}
         self.executions = []
+        self.fetches = []
 
     def transaction(self):
         return FakeTransaction()
@@ -42,11 +43,10 @@ class FakeConnection:
             if self.batch_status is None:
                 self.batch_status = "publishing"
         elif "INSERT INTO ingestion_batch_records" in query:
-            for index in args[1]:
-                self.record_statuses.setdefault(index, "pending")
+            self.record_statuses.setdefault(args[1], "pending")
         elif "UPDATE ingestion_batch_records" in query:
-            for index in args[1]:
-                if self.record_statuses[index] == "pending":
+            for index, status in self.record_statuses.items():
+                if status == "pending":
                     self.record_statuses[index] = "published"
         elif "UPDATE ingestion_batches" in query:
             self.batch_status = "accepted"
@@ -59,6 +59,7 @@ class FakeConnection:
         }
 
     async def fetch(self, query, *args):
+        self.fetches.append((query, args))
         return [
             {"record_index": index, "status": status}
             for index, status in sorted(self.record_statuses.items())
@@ -82,7 +83,9 @@ class FakeJetStream:
 
 
 class BatchPublishTests(unittest.IsolatedAsyncioTestCase):
-    async def test_batch_ledger_uses_bulk_statements_and_replay_is_idempotent(self):
+    async def test_batch_statuses_are_read_and_updated_once_and_replay_is_idempotent(
+        self,
+    ):
         connection = FakeConnection()
         jetstream = FakeJetStream()
         records = [{"record_id": str(uuid4())} for _ in range(3)]
@@ -105,17 +108,17 @@ class BatchPublishTests(unittest.IsolatedAsyncioTestCase):
                 "vaccination",
             )
 
-        ledger_inserts = [
+        ledger_reads = [
             query
-            for query, _ in connection.executions
-            if "INSERT INTO ingestion_batch_records" in query
+            for query, _ in connection.fetches
+            if "FROM ingestion_batch_records" in query
         ]
         ledger_updates = [
             query
             for query, _ in connection.executions
             if "UPDATE ingestion_batch_records" in query
         ]
-        self.assertEqual(len(ledger_inserts), 2)
+        self.assertEqual(len(ledger_reads), 1)
         self.assertEqual(len(ledger_updates), 1)
         self.assertEqual(len(jetstream.published), len(records))
         self.assertEqual(result["status"], "accepted")

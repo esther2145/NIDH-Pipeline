@@ -5,6 +5,7 @@ import json
 import logging
 import math
 import os
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Awaitable, Callable
@@ -369,24 +370,37 @@ async def _publish_batch(
                             status_code=409,
                             detail="Batch payload conflicts",
                         )
-                    await conn.execute(
-                        """
-                        INSERT INTO ingestion_batch_records
-                            (idempotency_key, record_index, record_id,
-                             record_hash, status)
-                        SELECT $1, record_index, record_id, record_hash, 'pending'
-                        FROM UNNEST(
-                            $2::INT[],
-                            $3::UUID[],
-                            $4::STRING[]
-                        ) AS records(record_index, record_id, record_hash)
-                        ON CONFLICT (idempotency_key, record_index) DO NOTHING
-                        """,
-                        scoped_key,
-                        list(range(len(records))),
-                        record_ids,
-                        record_hashes,
-                    )
+                    for index in range(len(records)):
+                        await conn.execute(
+                            """
+                            INSERT INTO ingestion_batch_records
+                                (idempotency_key, record_index, record_id,
+                                 record_hash, status)
+                            VALUES ($1, $2, $3, $4, 'pending')
+                            ON CONFLICT (idempotency_key, record_index) DO NOTHING
+                            """,
+                            scoped_key,
+                            index,
+                            record_ids[index],
+                            record_hashes[index],
+                        )
+                    if namespace == "vaccination" and all(
+                        "child_id" in record for record in records
+                    ):
+                        next_child_number = max(
+                            int(record["child_id"][4:]) + 1
+                            for record in records
+                        )
+                        await conn.execute(
+                            """
+                            UPDATE child_id_allocator
+                            SET next_child_number = GREATEST(
+                                next_child_number, $1
+                            )
+                            WHERE allocator_id = 1
+                            """,
+                            next_child_number,
+                        )
 
                 async with conn.transaction():
                     batch = await conn.fetchrow(
@@ -424,7 +438,6 @@ async def _publish_batch(
                             "Batch ledger does not contain the expected record indexes"
                         )
 
-                    published_indexes = []
                     for index, record in enumerate(records):
                         if statuses[index] in {
                             "published",
@@ -449,20 +462,15 @@ async def _publish_batch(
                                 "NIDH-Record-ID": str(record_ids[index]),
                             },
                         )
-                        published_indexes.append(index)
 
-                    if published_indexes:
-                        await conn.execute(
-                            """
-                            UPDATE ingestion_batch_records
-                            SET status = 'published'
-                            WHERE idempotency_key = $1
-                              AND record_index = ANY($2::INT[])
-                              AND status = 'pending'
-                            """,
-                            scoped_key,
-                            published_indexes,
-                        )
+                    await conn.execute(
+                        """
+                        UPDATE ingestion_batch_records
+                        SET status = 'published'
+                        WHERE idempotency_key = $1 AND status = 'pending'
+                        """,
+                        scoped_key,
+                    )
 
                     await conn.execute(
                         """
@@ -739,3 +747,322 @@ async def facility_summary(
         f"{facility_id}"
     )
     return await _cached_response(cache_key, load_summary)
+
+
+@app.get("/analytics/temperature-alerts")
+async def temperature_alerts(
+    request: Request,
+    facility_id: str | None = Query(default=None, pattern=r"^F\d{4}$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=10_000_000),
+    principal: dict[str, str] = Depends(require_reader),
+):
+    await _authorize_read(request, principal, {"national_analyst"})
+    if facility_id is not None and not 1 <= int(facility_id[1:]) <= 3200:
+        raise HTTPException(
+            status_code=422,
+            detail="Facility ID must be between F0001 and F3200",
+        )
+
+    async with db_pool.acquire() as conn:
+        if facility_id is None:
+            total = await conn.fetchval(
+                "SELECT COUNT(*) FROM temperature_records WHERE status = 'ALERT'"
+            )
+            rows = await conn.fetch(
+                """
+                SELECT record_id, sensor_id, facility_id,
+                       temp_c AS temperature, ts AS recorded_at, status
+                FROM temperature_records
+                WHERE status = 'ALERT'
+                ORDER BY ts DESC, record_id
+                LIMIT $1 OFFSET $2
+                """,
+                limit,
+                offset,
+            )
+        else:
+            total = await conn.fetchval(
+                """
+                SELECT COUNT(*) FROM temperature_records
+                WHERE status = 'ALERT' AND facility_id = $1
+                """,
+                facility_id,
+            )
+            rows = await conn.fetch(
+                """
+                SELECT record_id, sensor_id, facility_id,
+                       temp_c AS temperature, ts AS recorded_at, status
+                FROM temperature_records
+                WHERE status = 'ALERT' AND facility_id = $1
+                ORDER BY ts DESC, record_id
+                LIMIT $2 OFFSET $3
+                """,
+                facility_id,
+                limit,
+                offset,
+            )
+
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "records": [dict(row) for row in rows],
+    }
+
+
+@app.get("/analytics/records/lookup")
+async def lookup_records(
+    request: Request,
+    identifier: str = Query(min_length=1, max_length=64),
+    principal: dict[str, str] = Depends(require_reader),
+):
+    is_record_id = False
+    try:
+        record_id = UUID(identifier)
+        is_record_id = True
+    except ValueError:
+        record_id = None
+
+    is_child_id = bool(
+        re.fullmatch(r"SYN-\d{10}", identifier)
+        and int(identifier[4:]) < 1_000_000
+    )
+    is_sensor_id = bool(
+        re.fullmatch(r"SYN-SENSOR-\d{4}", identifier)
+        and 1 <= int(identifier[-4:]) <= 3200
+    )
+    if not (is_record_id or is_child_id or is_sensor_id):
+        raise HTTPException(
+            status_code=422,
+            detail="Enter a vaccination record UUID, child ID, or sensor ID",
+        )
+
+    allowed_roles = {"national_analyst"}
+    if is_child_id or is_record_id:
+        allowed_roles.add("district_reader")
+    await _authorize_read(request, principal, allowed_roles)
+
+    async with db_pool.acquire() as conn:
+        if is_record_id:
+            if principal["role"] == "district_reader":
+                vaccination_rows = await conn.fetch(
+                    """
+                    SELECT record_id, child_id, district_id, facility_id,
+                           vaccine_code, dose_no, batch_no, device_id,
+                           administered_at, device_ts
+                    FROM vaccination_records
+                    WHERE record_id = $1 AND district_id = $2
+                    ORDER BY administered_at DESC
+                    """,
+                    record_id,
+                    principal["district"],
+                )
+            else:
+                vaccination_rows = await conn.fetch(
+                    """
+                    SELECT record_id, child_id, district_id, facility_id,
+                           vaccine_code, dose_no, batch_no, device_id,
+                           administered_at, device_ts
+                    FROM vaccination_records
+                    WHERE record_id = $1
+                    ORDER BY administered_at DESC
+                    """,
+                    record_id,
+                )
+        elif is_child_id:
+            if principal["role"] == "district_reader":
+                vaccination_rows = await conn.fetch(
+                    """
+                    SELECT record_id, child_id, district_id, facility_id,
+                           vaccine_code, dose_no, batch_no, device_id,
+                           administered_at, device_ts
+                    FROM vaccination_records
+                    WHERE child_id = $1 AND district_id = $2
+                    ORDER BY administered_at DESC
+                    LIMIT 100
+                    """,
+                    identifier,
+                    principal["district"],
+                )
+            else:
+                vaccination_rows = await conn.fetch(
+                    """
+                    SELECT record_id, child_id, district_id, facility_id,
+                           vaccine_code, dose_no, batch_no, device_id,
+                           administered_at, device_ts
+                    FROM vaccination_records
+                    WHERE child_id = $1
+                    ORDER BY administered_at DESC
+                    LIMIT 100
+                    """,
+                    identifier,
+                )
+        else:
+            vaccination_rows = []
+
+        if principal["role"] == "national_analyst":
+            if is_record_id:
+                temperature_rows = await conn.fetch(
+                    """
+                    SELECT record_id, sensor_id, facility_id,
+                           temp_c AS temperature, ts AS recorded_at, status
+                    FROM temperature_records
+                    WHERE record_id = $1
+                    """,
+                    record_id,
+                )
+            elif is_sensor_id:
+                temperature_rows = await conn.fetch(
+                    """
+                    SELECT record_id, sensor_id, facility_id,
+                           temp_c AS temperature, ts AS recorded_at, status
+                    FROM temperature_records
+                    WHERE sensor_id = $1
+                    ORDER BY ts DESC
+                    LIMIT 100
+                    """,
+                    identifier,
+                )
+            else:
+                temperature_rows = []
+        else:
+            temperature_rows = []
+
+    return {
+        "vaccinations": [dict(row) for row in vaccination_rows],
+        "temperature_readings": [dict(row) for row in temperature_rows],
+    }
+
+
+@app.get("/analytics/children")
+async def list_children(
+    request: Request,
+    prefix: str | None = Query(
+        default=None,
+        min_length=4,
+        max_length=14,
+        pattern=r"^SYN-\d{0,10}$",
+    ),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
+    principal: dict[str, str] = Depends(require_reader),
+):
+    await _authorize_read(
+        request, principal, {"district_reader", "national_analyst"}
+    )
+    child_pattern = f"{prefix}%" if prefix is not None else None
+
+    async with db_pool.acquire() as conn:
+        if principal["role"] == "district_reader":
+            if child_pattern is None:
+                total = await conn.fetchval(
+                    """
+                    SELECT COUNT(DISTINCT child_id)
+                    FROM vaccination_records
+                    WHERE district_id = $1
+                    """,
+                    principal["district"],
+                )
+                rows = await conn.fetch(
+                    """
+                    SELECT DISTINCT child_id
+                    FROM vaccination_records
+                    WHERE district_id = $1
+                    ORDER BY child_id DESC
+                    LIMIT $2 OFFSET $3
+                    """,
+                    principal["district"],
+                    limit,
+                    offset,
+                )
+            else:
+                total = await conn.fetchval(
+                    """
+                    SELECT COUNT(DISTINCT child_id)
+                    FROM vaccination_records
+                    WHERE district_id = $1 AND child_id LIKE $2
+                    """,
+                    principal["district"],
+                    child_pattern,
+                )
+                rows = await conn.fetch(
+                    """
+                    SELECT DISTINCT child_id
+                    FROM vaccination_records
+                    WHERE district_id = $1 AND child_id LIKE $2
+                    ORDER BY child_id DESC
+                    LIMIT $3 OFFSET $4
+                    """,
+                    principal["district"],
+                    child_pattern,
+                    limit,
+                    offset,
+                )
+        elif child_pattern is None:
+            total = await conn.fetchval(
+                "SELECT COUNT(DISTINCT child_id) FROM vaccination_records"
+            )
+            rows = await conn.fetch(
+                """
+                SELECT DISTINCT child_id
+                FROM vaccination_records
+                ORDER BY child_id DESC
+                LIMIT $1 OFFSET $2
+                """,
+                limit,
+                offset,
+            )
+        else:
+            total = await conn.fetchval(
+                """
+                SELECT COUNT(DISTINCT child_id)
+                FROM vaccination_records
+                WHERE child_id LIKE $1
+                """,
+                child_pattern,
+            )
+            rows = await conn.fetch(
+                """
+                SELECT DISTINCT child_id
+                FROM vaccination_records
+                WHERE child_id LIKE $1
+                ORDER BY child_id DESC
+                LIMIT $2 OFFSET $3
+                """,
+                child_pattern,
+                limit,
+                offset,
+            )
+
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "child_ids": [row["child_id"] for row in rows],
+    }
+
+
+@app.post("/analytics/child-ids/allocate")
+async def allocate_child_id(
+    request: Request,
+    principal: dict[str, str] = Depends(require_reader),
+):
+    await _authorize_read(
+        request, principal, {"district_reader", "national_analyst"}
+    )
+    async with db_pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """
+            UPDATE child_id_allocator
+            SET next_child_number = next_child_number + 1
+            WHERE allocator_id = 1 AND next_child_number < 1000000
+            RETURNING next_child_number - 1 AS child_number
+            """
+        )
+    if row is None:
+        raise HTTPException(
+            status_code=409,
+            detail="The synthetic child ID range is exhausted",
+        )
+    return {"child_id": f"SYN-{row['child_number']:010d}"}

@@ -5,6 +5,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlencode
 
 import requests
 
@@ -15,6 +16,10 @@ API_AUTH = (
 )
 DISTRICT_IDS = tuple(f"D{district_number:03d}" for district_number in range(1, 151))
 FACILITY_COUNT = 3200
+FACILITY_IDS = tuple(
+    f"F{facility_number:04d}"
+    for facility_number in range(1, FACILITY_COUNT + 1)
+)
 VACCINE_CODES = ("BCG", "OPV", "PENTA", "PCV", "ROTA", "IPV", "MCV")
 VACCINATION_RECORD_BYTES = 1024
 
@@ -30,6 +35,47 @@ def get_data(endpoint: str) -> dict[str, Any]:
     if not isinstance(result, dict):
         raise ValueError("Analytics API returned an invalid response")
     return result
+
+
+def lookup_records(identifier: str) -> dict[str, Any]:
+    query = urlencode({"identifier": identifier})
+    return get_data(f"/analytics/records/lookup?{query}")
+
+
+def get_temperature_alerts(
+    facility_id: str | None,
+    limit: int,
+    offset: int,
+) -> dict[str, Any]:
+    params: dict[str, str | int] = {"limit": limit, "offset": offset}
+    if facility_id is not None:
+        params["facility_id"] = facility_id
+    return get_data(f"/analytics/temperature-alerts?{urlencode(params)}")
+
+
+def get_children(
+    prefix: str | None,
+    limit: int,
+    offset: int,
+) -> dict[str, Any]:
+    params: dict[str, str | int] = {"limit": limit, "offset": offset}
+    if prefix:
+        params["prefix"] = prefix
+    return get_data(f"/analytics/children?{urlencode(params)}")
+
+
+def allocate_child_id() -> str:
+    response = requests.post(
+        f"{API_URL}/analytics/child-ids/allocate",
+        timeout=15,
+        auth=API_AUTH,
+    )
+    response.raise_for_status()
+    result = response.json()
+    child_id = result.get("child_id") if isinstance(result, dict) else None
+    if not isinstance(child_id, str) or not re.fullmatch(r"SYN-\d{10}", child_id):
+        raise ValueError("The API returned an invalid child ID")
+    return child_id
 
 
 def submit_record(

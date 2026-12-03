@@ -60,16 +60,39 @@ Basic authentication over the HTTPS Caddy endpoint; successful and denied
 analytics requests are recorded in `read_audit_log`. The dashboard uses HTTP
 Basic over the private Compose network for this isolated local demonstration.
 
-The dashboard includes an overview plus forms to submit vaccination and
-temperature records to the existing ingestion API. Submissions are accepted
-into the durable processing pipeline; the vaccination form generates the
-Annex B 1,024-byte record and the temperature form sends the sensor contract.
-These forms use synthetic prototype identifiers only. Do not enter real patient
-identifiers or production clinical data.
+The dashboard includes an overview, exact record lookup, a paginated
+cold-chain alert list, and forms to submit vaccination and temperature records
+to the existing ingestion API. The temperature chart has been removed; select
+the cold-chain alert control to review stored alert records across all pages.
+Lookup supports vaccination record UUIDs and child IDs, and temperature record
+UUIDs and sensor IDs. Read access is audited and remains restricted by reader
+role and district.
 
-Open `http://localhost:8501`, select **Record vaccination** or
-**Record temperature**, enter the synthetic contract values, and submit. An
-accepted response means the record was queued for processing; it is not a
+For a new child, the vaccination form obtains the next synthetic child ID from
+the API only when the worker submits. CockroachDB reserves the number with an
+atomic counter, starting at `SYN-0000100000` or above the highest existing
+synthetic child ID, whichever is later. Accepted vaccination batches also
+advance the counter so queued IDs are not reused. Failed submissions retain
+the reserved ID in the current dashboard session for retry. For an existing
+child, select an ID from the paginated list or find a vaccination and use its
+child-selection action. Child IDs and vaccination record UUIDs are distinct.
+The vaccination form continues to generate the Annex B 1,024-byte payload;
+the temperature form continues to send the existing sensor contract. Use
+synthetic prototype identifiers only. Do not enter real patient identifiers
+or production clinical data.
+
+When upgrading an already-running Compose stack, rebuild the API and
+dashboard and re-run the schema job so the child-ID allocator and lookup
+indexes are installed:
+
+```powershell
+docker compose run --rm db-schema
+docker compose up --build -d ingestion-api dashboard
+```
+
+Open `http://localhost:8501`, select **Find records**, **Cold-chain alerts**,
+**Record vaccination**, or **Record temperature** as needed. An accepted
+submission means the record was queued for processing; it is not a
 confirmation that a worker has stored it.
 
 ## Synthetic data and checks
@@ -206,11 +229,37 @@ smoke-run reconciles cleanly before starting the standard three 10-minute E1
 repetitions. Reconciliation also fails if a sent request times out without an
 API acknowledgement, even if a worker stores the record afterward; that is an
 uncertain delivery, not a confirmed successful acknowledgement.
-The failed 10-second smoke run also showed heavy CockroachDB CPU pressure while
-vaccination requests were timing out. The ingestion API now inserts ledger rows
-and reads/updates their statuses in batches rather than issuing separate SQL
-round-trips for each record. This optimization needs a fresh smoke run before
-it can be treated as a verified performance improvement.
+The API reads ledger statuses once and marks pending records published with a
+single update per batch. A three-repetition 10-second smoke run passed with no
+request errors and 331/331 records acknowledged and reconciled per repetition.
+That nonstandard smoke is not a passing standard E1 result.
+
+The standard E1 baseline at `k=20` completed three 600-second repetitions but
+did not pass: mean throughput was 24.41 vaccinations/s and 2.12 temperatures/s
+against targets of 30.55 and 2.65, and each repetition missed its queue-drain
+deadline. Follow-up inspection found that the runner queried JetStream through
+a follower; its consumer counters could report zero pending while the consumer
+leader still had a backlog. The runner now reads each durable consumer from its
+current leader. At the latest diagnostic snapshot, 22,508 messages were
+pending and 10 were awaiting acknowledgement; the nearby ledger check found
+22,581 vaccination rows still `published` and 21,348 `stored` with matching
+physical rows. These are time-sensitive counts while the worker drains the
+backlog. Keep E2–E6 and further load tests paused until the backlog drains and
+stored-record reconciliation succeeds. The read-only snapshot is in
+[`queue-diagnostic-20261202T0806Z.json`](evidence/milestone4/queue-diagnostic-20261202T0806Z.json);
+the original E1 report is in
+[`experiment-E1-baseline-summary.json`](evidence/milestone4/m4-k20-20261202T064400Z-a028e4/experiment-E1-baseline-summary.json).
+
+The follow-up also found the `db-schema` service repeatedly retrying
+`database/init.sql`: CockroachDB rejected the integer cast of the zero-padded
+child number `0000000008`. Casting through `DECIMAL` fixes the conversion; the
+live schema job then inserted the allocator row and exited successfully after
+creating the indexes. This job started after E1's last published message, so it
+does not explain E1's measured failure, but its retries and index work added
+load during post-run draining. A leader-side snapshot at 08:34Z showed 20,218
+pending and 3 awaiting acknowledgement; three CockroachDB schema-change GC jobs
+were still running and database-node CPU remained high. See
+[`e1-drain-followup-20261202T0822Z.json`](evidence/milestone4/e1-drain-followup-20261202T0822Z.json).
 
 The target workload is materially larger than the local demonstration:
 

@@ -1,0 +1,158 @@
+NIDH PROJECT HANDOFF FOR AN EXTERNAL AGENT
+Prepared: 2026-12-02
+
+ROLE AND GOAL
+You are helping with a university cloud/distributed-computing project: the
+National Immunisation Data Hub (NIDH), for DSC3219 at Uganda Christian
+University. The student is short on time and Copilot credits. Help them prepare
+an honest, evidence-based project presentation and decide the next safe steps.
+Do not claim results that are not supported by the source files or test reports.
+
+ACCESS LIMITATION
+You are outside the student's VS Code/workstation environment. You do not
+automatically have access to local files, running Docker services, evidence, or
+certificates. First determine whether the GitHub repository
+esther2145/NIDH-Pipeline is accessible to you. If not, ask the student to upload
+the project ZIP or the specific files listed below. Do not say that you
+inspected or tested unavailable files.
+
+Never request or expose .env files, passwords, Caddy certificates, private keys,
+or real patient data. All project records should remain synthetic. Do not
+connect to, load-test, restart, or change the student's live environment unless
+the student explicitly authorizes that specific action.
+
+PROJECT AND INTENDED DESIGN
+The project is a synthetic National Immunisation Data Hub prototype. Its
+intended design selected FastAPI, NATS JetStream, Python workers, YugabyteDB
+(YSQL), ClickHouse, Redis/Valkey, Prometheus/Grafana, Docker Compose for the
+prototype, and Kubernetes for production.
+
+The current laptop prototype deliberately substitutes three CockroachDB
+containers for YugabyteDB and SQL summary/read models for ClickHouse. It uses
+three NATS containers, FastAPI, Python vaccination and temperature workers,
+Redis, a Streamlit dashboard, and Prometheus/Grafana. These containers are all
+on one physical host; do not describe them as separate hosts, zones, or sites.
+
+ANNEX B CONTRACT AND MILESTONE 3 WORK
+- Synthetic vaccination IDs and data contract were aligned to Annex B, with
+  150 district IDs (D001-D150), synthetic facilities/children, device fields,
+  and 1,024-byte vaccination payloads.
+- Temperature records use sensor_id, facility_id, ts, and temp_c; deterministic
+  record identity is conveyed separately from the compact sensor payload.
+- API idempotency, JetStream durability acknowledgements, worker validation,
+  duplicate handling, SQL rejection storage, dashboard forms/lookup/alerts,
+  role-scoped access, and read auditing are implemented in the prototype.
+- API success means durable JetStream publish acknowledgement, not database
+  storage completion. Workers acknowledge after successful database writes.
+- A prior Milestone 3 post-ack durability/reconciliation run passed 20/20:
+  sent, acknowledged, and stored IDs matched, with zero duplicate rows, phantom
+  IDs, or missing IDs. Reusing an idempotency key with the same payload worked;
+  changing the payload returned HTTP 409 in all iterations. The run restarted
+  the nats1 container after acknowledgements; it was not a host/site failure.
+- The project remains a single-host demo and has not demonstrated the 600-user
+  dashboard target, full-day throughput, multi-site recovery, or production
+  encryption-at-rest and identity integration.
+
+MILESTONE 4 STATUS - IMPORTANT
+The standard E1 benchmark has already completed and FAILED. Do not say E1
+passed. Do not start E2-E6 until the backlog is drained and E1 records have
+been reconciled.
+
+Standard E1 profile:
+- Scale divisor k=20; 3 repetitions of 600 seconds each.
+- Mean vaccination rate: 24.41 records/s versus 30.55 records/s target.
+- Mean temperature rate: 2.12 readings/s versus 2.65 readings/s target.
+- All three repetitions missed the 180-second queue-drain deadline and skipped
+  work; acknowledged/stored counts diverged at run end.
+- Standard E1 authoritative summary:
+  evidence/milestone4/m4-k20-20261202T064400Z-a028e4/experiment-E1-baseline-summary.json
+
+Additional E1 history:
+- A corrected, nonstandard 3 x 10-second smoke passed with 331/331 records
+  acknowledged and reconciled in each repetition and no request errors. It is
+  smoke evidence only, not a standard E1 pass:
+  evidence/milestone4/m4-k20-20261202T061638Z-4133ef/
+- An earlier short smoke had a repetition with request timeouts and records
+  stored without client acknowledgement. Reconciliation criteria were tightened
+  afterward.
+- A temperature UUID mismatch was found and fixed: the generator used UTC
+  timestamps ending in +00:00 while the API serialized them ending in Z. The
+  runner now matches the API serialization.
+- API per-record ledger status reads/updates were changed to a safe per-batch
+  pattern after an unsafe array-insert attempt caused connection issues.
+- Queue monitoring was fixed to query each durable consumer's current leader,
+  because follower counters could be stale.
+- CockroachDB serialization retries and high DB CPU were observed during E1.
+  These suggest resource/throughput pressure, but the exact E1 bottleneck is
+  unproven. Do not claim a definitive root cause.
+- Machine resources were below Annex A reference values (notably 16 GB memory
+  and 40 GB free disk). This is an experimental deviation to report.
+
+QUEUE STATUS IS STALE:
+- At the student's request, the read-only polling monitor was stopped.
+- Last valid leader-side snapshot before it stopped: 2026-12-02 10:29 UTC
+  (13:29 local UTC+3), with 4,469 vaccination messages pending and 0 awaiting
+  acknowledgement; temperature consumers were drained.
+- This is NOT a current queue count and was NOT a final ledger reconciliation.
+- The evidence log is
+  evidence/milestone4/e1-drain-monitor-20261202T0834Z.jsonl
+- Do not infer the present queue state from that historical snapshot. A fresh
+  read-only check and SQL reconciliation are prerequisites before more load.
+- E2-E6 have not been run as valid experiments.
+
+OTHER VERIFIED PASSING TESTS
+On 2026-12-02, the following isolated/component test suites passed without
+adding load or persistent records:
+- 11/11 Milestone 4 and Annex B Python unit tests:
+  python -m unittest test_milestone4 test_annex_b -v
+- 6/6 API dashboard endpoint tests inside the API container, using fake DB
+  connections and mocked authorization.
+- 10/10 dashboard Streamlit AppTest tests inside the dashboard container,
+  with API calls mocked; no real records were submitted.
+These are legitimate passing component-level tests, but they are NOT E2-E6
+load/fault experiments and do not overturn the failed standard E1.
+
+ARTIFACTS ALREADY PREPARED
+- Updated 9-slide presentation:
+  NIDH_Milestone_Summary_Updated.pptx
+  It includes 11/11, 6/6, and 10/10 passing test suites, clearly states these
+  are component checks rather than live E2-E6 experiments, retains E1 failure,
+  and labels the queue count as the last saved snapshot.
+- Updated progress report:
+  NIDH_Project_Progress_Documentation_Updated.docx
+  The original Word file was locked and left unchanged. The updated copy
+  contains milestone summaries, test evidence, constraints, a historical queue
+  snapshot, open issues, reproduction commands, and next actions.
+- Project README: README.md
+- Test harness: generator/milestone4.py
+- Existing offline tests: generator/test_milestone4.py and
+  generator/test_annex_b.py
+- API test: api/test_dashboard_endpoints.py
+- Dashboard test: dashboard/test_app.py
+
+REQUEST TO THE EXTERNAL AGENT
+1. If files are available, quickly verify the two presentation/report artifacts
+   and the cited E1 summary. If you cannot access them, explicitly ask the
+   student to upload them instead of inventing facts.
+2. Help improve the student's oral/written explanation of:
+   - what was designed versus what was implemented;
+   - the passed Milestone 3 durability/reconciliation test;
+   - the passing 11/11, 6/6, and 10/10 component test suites;
+   - why standard E1 failed and what remains unknown;
+   - why E2-E6 are paused and what must happen before resuming.
+3. Keep the distinction between a passing smoke, component tests, and standard
+   load experiments explicit.
+4. If suggesting the next technical action, prioritize a read-only current
+   leader-side queue check, then E1 ledger-to-physical-table reconciliation.
+   Do not suggest starting another load test until these pass.
+5. The student has limited time. Prioritize a concise presentation script,
+   likely examiner questions with truthful answers, and corrections to
+   documentation over broad redesign or new experiments.
+
+PRESENTATION-SAFE KEY MESSAGE
+“The prototype demonstrates the data path and has passing durability and
+component-test evidence. The standard k=20 E1 load test did not meet throughput
+or queue-drain criteria, so E2-E6 remain paused pending reconciliation. The
+failure is documented as measured evidence; its precise bottleneck is still
+under investigation. The prototype is single-host and does not establish
+production or site-level capacity.”

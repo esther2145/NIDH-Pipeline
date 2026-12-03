@@ -1,0 +1,232 @@
+{
+  "elapsed_seconds": 13.54,
+  "experiment": "E1-baseline-1",
+  "hot_district_vaccinations": 61,
+  "measured_or_calculated": {
+    "classification": "Calculated from Annex A national rates",
+    "target_rates": {
+      "temperature_readings_per_second": 2.65,
+      "vaccinations_per_second": 30.55
+    }
+  },
+  "metrics": {
+    "batches_acknowledged": {
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "batches_attempted": {
+      "temperatures": 10,
+      "vaccinations": 10
+    },
+    "error_rate": {
+      "temperatures": 0.0,
+      "vaccinations": 0.0
+    },
+    "errors": {},
+    "records_acknowledged": {
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "records_attempted": {
+      "temperatures": 26,
+      "vaccinations": 305
+    },
+    "request_latency_ms": {
+      "temperatures": {
+        "max_ms": 2605.59,
+        "p50_ms": 2372.58,
+        "p95_ms": 2605.59,
+        "p99_ms": 2605.59,
+        "requests": 10
+      },
+      "vaccinations": {
+        "max_ms": 4318.22,
+        "p50_ms": 3410.39,
+        "p95_ms": 4318.22,
+        "p99_ms": 4318.22,
+        "requests": 10
+      }
+    },
+    "response_statuses": {
+      "temperatures": {
+        "200": 10
+      },
+      "vaccinations": {
+        "200": 10
+      }
+    },
+    "skipped_batches": {}
+  },
+  "monitor_errors": [],
+  "passed": true,
+  "queue_drain": {
+    "drained": true,
+    "last_snapshot": {
+      "ack_pending": 0,
+      "bytes": 9617761,
+      "consumers": 5,
+      "experiment": "E1-baseline-1",
+      "messages": 15285,
+      "pending": 0,
+      "stream_names": [
+        "TEMPERATURE",
+        "VACCINATION_P2",
+        "VACCINATION_P1",
+        "VACCINATION_P0",
+        "REJECTED_RECORDS"
+      ],
+      "streams": 5,
+      "timestamp": "2026-12-02T06:17:22.819903+00:00"
+    },
+    "wait_seconds": 18.28
+  },
+  "queue_observations": {
+    "messages_first_sample": 15022,
+    "messages_last_sample": 15285,
+    "peak_ack_pending_messages": 10,
+    "peak_pending_messages": 0,
+    "samples": 7
+  },
+  "reader_mix": {},
+  "reconciliation": {
+    "acknowledged_ids": 331,
+    "expected_rejected_ids": [],
+    "experiment": "E1-baseline-1",
+    "logical_duplicate_groups": [],
+    "lost_ids": [],
+    "pending_ids": [],
+    "phantom_ids": [],
+    "reconciliation_passed": true,
+    "sent_ids": 331,
+    "stored_ids": 331,
+    "unacknowledged_but_stored_ids": [],
+    "unacknowledged_sent_ids": [],
+    "unexpected_rejected_ids": []
+  },
+  "records_per_second": {
+    "temperatures": 2.6,
+    "vaccinations": 30.5
+  },
+  "repetition": 1,
+  "resource_use": {
+    "nidh-api-https": {
+      "mean_cpu_percent": 0.68,
+      "memory_at_peak_percent": "14.93MiB / 7.662GiB",
+      "peak_cpu_percent": 1.36,
+      "peak_memory_percent": 0.19,
+      "samples": 2
+    },
+    "nidh-dashboard": {
+      "mean_cpu_percent": 0.8,
+      "memory_at_peak_percent": "123.2MiB / 384MiB",
+      "peak_cpu_percent": 0.94,
+      "peak_memory_percent": 32.09,
+      "samples": 2
+    },
+    "nidh-db1": {
+      "mean_cpu_percent": 30.56,
+      "memory_at_peak_percent": "434.1MiB / 768MiB",
+      "peak_cpu_percent": 52.59,
+      "peak_memory_percent": 56.52,
+      "samples": 2
+    },
+    "nidh-db2": {
+      "mean_cpu_percent": 39.92,
+      "memory_at_peak_percent": "502.3MiB / 768MiB",
+      "peak_cpu_percent": 59.57,
+      "peak_memory_percent": 65.4,
+      "samples": 2
+    },
+    "nidh-db3": {
+      "mean_cpu_percent": 119.51,
+      "memory_at_peak_percent": "506.2MiB / 768MiB",
+      "peak_cpu_percent": 230.68,
+      "peak_memory_percent": 65.92,
+      "samples": 2
+    },
+    "nidh-grafana": {
+      "mean_cpu_percent": 0.4,
+      "memory_at_peak_percent": "55.66MiB / 256MiB",
+      "peak_cpu_percent": 0.64,
+      "peak_memory_percent": 21.74,
+      "samples": 2
+    },
+    "nidh-ingestion-api": {
+      "mean_cpu_percent": 7.63,
+      "memory_at_peak_percent": "45.3MiB / 256MiB",
+      "peak_cpu_percent": 15.1,
+      "peak_memory_percent": 17.69,
+      "samples": 2
+    },
+    "nidh-nats1": {
+      "mean_cpu_percent": 8.73,
+      "memory_at_peak_percent": "23.92MiB / 256MiB",
+      "peak_cpu_percent": 15.92,
+      "peak_memory_percent": 9.34,
+      "samples": 2
+    },
+    "nidh-nats2": {
+      "mean_cpu_percent": 11.66,
+      "memory_at_peak_percent": "38.57MiB / 256MiB",
+      "peak_cpu_percent": 20.68,
+      "peak_memory_percent": 15.07,
+      "samples": 2
+    },
+    "nidh-nats3": {
+      "mean_cpu_percent": 7.49,
+      "memory_at_peak_percent": "35.99MiB / 256MiB",
+      "peak_cpu_percent": 13.31,
+      "peak_memory_percent": 14.06,
+      "samples": 2
+    },
+    "nidh-prometheus": {
+      "mean_cpu_percent": 0.03,
+      "memory_at_peak_percent": "118.8MiB / 256MiB",
+      "peak_cpu_percent": 0.06,
+      "peak_memory_percent": 46.42,
+      "samples": 2
+    },
+    "nidh-prototype-db-lb-1": {
+      "mean_cpu_percent": 3.53,
+      "memory_at_peak_percent": "75.26MiB / 7.662GiB",
+      "peak_cpu_percent": 6.95,
+      "peak_memory_percent": 0.96,
+      "samples": 2
+    },
+    "nidh-prototype-redis-1": {
+      "mean_cpu_percent": 0.99,
+      "memory_at_peak_percent": "3.836MiB / 256MiB",
+      "peak_cpu_percent": 1.24,
+      "peak_memory_percent": 1.5,
+      "samples": 2
+    },
+    "nidh-temperature-processor": {
+      "mean_cpu_percent": 1.1,
+      "memory_at_peak_percent": "21.98MiB / 256MiB",
+      "peak_cpu_percent": 1.58,
+      "peak_memory_percent": 8.59,
+      "samples": 2
+    },
+    "nidh-vaccination-processor": {
+      "mean_cpu_percent": 4.39,
+      "memory_at_peak_percent": "19.72MiB / 256MiB",
+      "peak_cpu_percent": 8.64,
+      "peak_memory_percent": 7.7,
+      "samples": 2
+    }
+  },
+  "saturated": false,
+  "saturation_reason": null,
+  "scale_divisor": 20,
+  "scheduled_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "scheduled_seconds": 10,
+  "target_records": {
+    "temperatures": 26,
+    "vaccinations": 305
+  },
+  "vaccinations_generated": 305,
+  "virtual_users": 0
+}

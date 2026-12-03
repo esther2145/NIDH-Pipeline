@@ -1,11 +1,13 @@
 import json
 import unittest
+from unittest.mock import Mock, patch
 
 from milestone4 import (
     Metrics,
     Profile,
     campaign_rate,
     conflict_records,
+    queue_snapshot,
     reconciliation_passed,
     split_batches,
     temperature_record_id,
@@ -105,6 +107,95 @@ class Milestone4ProfileTests(unittest.TestCase):
         self.assertEqual(
             metrics.summary()["records_acknowledged"].get("vaccinations", 0),
             0,
+        )
+
+    @patch("milestone4.subprocess.run")
+    @patch("milestone4.requests.get")
+    def test_queue_snapshot_reads_each_consumer_from_its_leader(
+        self,
+        get,
+        run,
+    ):
+        def consumer(name, leader, pending, ack_pending):
+            return {
+                "name": name,
+                "cluster": {"leader": leader},
+                "delivered": {"stream_seq": 10},
+                "ack_floor": {"stream_seq": 10},
+                "num_pending": pending,
+                "num_ack_pending": ack_pending,
+            }
+
+        def stream(name, consumer_detail):
+            return {
+                "name": name,
+                "state": {"messages": 10, "bytes": 100},
+                "consumer_detail": consumer_detail,
+            }
+
+        stale_payload = {
+            "account_details": [
+                {
+                    "stream_detail": [
+                        stream(
+                            "VACCINATION_P0",
+                            [consumer("processor_p0", "nidh-nats2", 0, 0)],
+                        ),
+                        stream(
+                            "VACCINATION_P1",
+                            [consumer("processor_p1", "nidh-nats2", 0, 0)],
+                        ),
+                        stream(
+                            "VACCINATION_P2",
+                            [consumer("processor_p2", "nidh-nats3", 0, 0)],
+                        ),
+                    ]
+                }
+            ]
+        }
+        leader_payloads = {
+            "nats2": {
+                "account_details": [
+                    {
+                        "stream_detail": [
+                            stream(
+                                "VACCINATION_P0",
+                                [consumer("processor_p0", "nidh-nats2", 7, 1)],
+                            ),
+                            stream(
+                                "VACCINATION_P1",
+                                [consumer("processor_p1", "nidh-nats2", 3, 0)],
+                            ),
+                        ]
+                    }
+                ]
+            },
+            "nats3": {
+                "account_details": [
+                    {
+                        "stream_detail": [
+                            stream(
+                                "VACCINATION_P2",
+                                [consumer("processor_p2", "nidh-nats3", 11, 2)],
+                            )
+                        ]
+                    }
+                ]
+            },
+        }
+        get.return_value.json.return_value = stale_payload
+        run.side_effect = lambda command, **kwargs: Mock(
+            stdout=json.dumps(leader_payloads[command[4]])
+        )
+
+        snapshot = queue_snapshot()
+
+        self.assertEqual(snapshot["pending"], 21)
+        self.assertEqual(snapshot["ack_pending"], 3)
+        self.assertEqual(snapshot["consumers"], 3)
+        self.assertEqual(
+            {call.args[0][4] for call in run.call_args_list},
+            {"nats2", "nats3"},
         )
 
 
