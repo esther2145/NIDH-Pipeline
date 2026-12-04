@@ -23,6 +23,14 @@ PARTITIONS = [
 ]
 
 VALID_VACCINES = {"BCG", "OPV", "PENTA", "PCV", "ROTA", "IPV", "MCV"}
+BATCH_SIZE = int(os.getenv("VACCINATION_BATCH_SIZE", "100"))
+MAX_TRANSACTION_ATTEMPTS = 5
+RECORD_COLUMNS = 14
+INSERT_COLUMNS = """
+    record_id, child_id, district_id, district, facility_id,
+    vaccine_code, dose_no, vaccination_date, batch_no,
+    device_id, administered_at, device_ts, payload, record_hash
+"""
 
 
 def validate_record(record):
@@ -104,33 +112,61 @@ async def configure_db_connection(conn):
     await conn.execute("SET multiple_active_portals_enabled = true")
 
 
-async def save_rejected(pool, record, reason):
-    async with pool.acquire() as conn:
-        await conn.execute(
-            """
-            INSERT INTO rejected_records (record_data, rejection_reason)
-            VALUES ($1::JSONB, $2)
-            """,
-            json.dumps(record, default=str),
-            reason,
+def _ledger_update(msg, status):
+    headers = msg.headers or {}
+    batch_key = headers.get("NIDH-Batch-Key")
+    record_index = headers.get("NIDH-Batch-Index")
+    if batch_key is None or record_index is None:
+        return None
+    return batch_key, int(record_index), status
+
+
+def _parse_and_validate(msg):
+    raw_payload = msg.data.decode(errors="replace")
+    try:
+        record = json.loads(raw_payload)
+    except ValueError:
+        return None, {"raw_payload": raw_payload}, "Invalid JSON payload"
+
+    if not isinstance(record, dict):
+        return None, {"raw_payload": raw_payload}, "Message must contain a JSON object"
+
+    record_hash = _record_hash(record)
+    valid, reason = validate_record(record)
+    if not valid:
+        return None, record, reason
+
+    return {
+        "message": msg,
+        "record": record,
+        "record_hash": record_hash,
+        "logical_key": (
+            record["child_id"],
+            record["vaccine_code"],
+            record["dose_no"],
+        ),
+    }, None, None
+
+
+async def _insert_vaccination_batch(conn, entries):
+    if not entries:
+        return set()
+    params = []
+    value_groups = []
+    for entry in entries:
+        record = entry["record"]
+        first = len(params) + 1
+        value_groups.append(
+            "(" + ", ".join(
+                f"${position}"
+                for position in range(first, first + RECORD_COLUMNS)
+            ) + ")"
         )
-
-
-async def save_valid(pool, record, record_hash):
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            inserted = await conn.fetchval(
-                """
-                INSERT INTO vaccination_records
-                    (record_id, child_id, district_id, district, facility_id,
-                     vaccine_code, dose_no, vaccination_date, batch_no,
-                     device_id, administered_at, device_ts, payload, record_hash)
-                VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-                ON CONFLICT DO NOTHING
-                RETURNING record_id
-                """,
+        params.extend(
+            [
                 record["record_id"],
                 record["child_id"],
+                record["district_id"],
                 record["district_id"],
                 record["facility_id"],
                 record["vaccine_code"],
@@ -141,97 +177,245 @@ async def save_valid(pool, record, record_hash):
                 record["administered_at"],
                 record["device_ts"],
                 record["payload"],
-                record_hash,
-            )
-            if inserted:
-                return "inserted"
-
-            stored_hash = await conn.fetchval(
-                "SELECT record_hash FROM vaccination_records WHERE record_id = $1",
-                record["record_id"],
-            )
-            if stored_hash is not None:
-                return "duplicate" if stored_hash == record_hash else "conflict"
-
-            logical_duplicate = await conn.fetchval(
-                """
-                SELECT record_id FROM vaccination_records
-                WHERE child_id = $1 AND vaccine_code = $2 AND dose_no = $3
-                """,
-                record["child_id"],
-                record["vaccine_code"],
-                record["dose_no"],
-            )
-            if logical_duplicate is not None:
-                return "logical_duplicate"
-            raise RuntimeError("Insert conflict did not match a known vaccination record")
+                entry["record_hash"],
+            ]
+        )
+    rows = await conn.fetch(
+        f"""
+        INSERT INTO vaccination_records ({INSERT_COLUMNS})
+        VALUES {", ".join(value_groups)}
+        ON CONFLICT DO NOTHING
+        RETURNING record_id
+        """,
+        *params,
+    )
+    return {row["record_id"] for row in rows}
 
 
-async def mark_batch_record(msg, pool, status):
-    headers = msg.headers or {}
-    batch_key = headers.get("NIDH-Batch-Key")
-    record_index = headers.get("NIDH-Batch-Index")
-    if batch_key is None or record_index is None:
+async def process_batch(messages, pool):
+    if not messages:
         return
-    async with pool.acquire() as conn:
-        await conn.execute(
-            """
-            UPDATE ingestion_batch_records
-            SET status = $3
-            WHERE idempotency_key = $1 AND record_index = $2
-            """,
-            batch_key,
-            int(record_index),
-            status,
+
+    parsed_valid = []
+    rejected_records = []
+    for msg in messages:
+        entry, bad_record, reason = _parse_and_validate(msg)
+        if entry is not None:
+            parsed_valid.append(entry)
+        else:
+            rejected_records.append((msg, bad_record, reason))
+
+    status_by_message_id = {}
+    candidate_entries = []
+    seen_record_ids = {}
+    seen_logical_keys = set()
+
+    for entry in parsed_valid:
+        record = entry["record"]
+        record_id = record["record_id"]
+        logical_key = entry["logical_key"]
+
+        if record_id in seen_record_ids:
+            if seen_record_ids[record_id] == entry["record_hash"]:
+                status_by_message_id[id(entry["message"])] = "stored"
+            else:
+                rejected_records.append(
+                    (
+                        entry["message"],
+                        record,
+                        "Conflicting payload for an existing record UUID",
+                    )
+                )
+            continue
+
+        if logical_key in seen_logical_keys:
+            rejected_records.append(
+                (
+                    entry["message"],
+                    record,
+                    "Logical duplicate for child, vaccine, and dose",
+                )
+            )
+            continue
+
+        seen_record_ids[record_id] = entry["record_hash"]
+        seen_logical_keys.add(logical_key)
+        candidate_entries.append(entry)
+
+    try:
+        for attempt in range(MAX_TRANSACTION_ATTEMPTS):
+            batch_rejected = list(rejected_records)
+            batch_statuses = dict(status_by_message_id)
+            stored_count = 0
+            duplicate_count = len(status_by_message_id)
+
+            try:
+                async with pool.acquire() as conn:
+                    async with conn.transaction():
+                        to_insert = []
+                        if candidate_entries:
+                            candidate_ids = [
+                                entry["record"]["record_id"]
+                                for entry in candidate_entries
+                            ]
+                            candidate_children = list(
+                                {
+                                    entry["record"]["child_id"]
+                                    for entry in candidate_entries
+                                }
+                            )
+                            existing_by_id = {
+                                row["record_id"]: row["record_hash"]
+                                for row in await conn.fetch(
+                                    """
+                                    SELECT record_id, record_hash
+                                    FROM vaccination_records
+                                    WHERE record_id = ANY($1::UUID[])
+                                    """,
+                                    candidate_ids,
+                                )
+                            }
+                            existing_logical = {
+                                (
+                                    row["child_id"],
+                                    row["vaccine_code"],
+                                    row["dose_no"],
+                                )
+                                for row in await conn.fetch(
+                                    """
+                                    SELECT child_id, vaccine_code, dose_no
+                                    FROM vaccination_records
+                                    WHERE child_id = ANY($1::STRING[])
+                                    """,
+                                    candidate_children,
+                                )
+                            }
+
+                            for entry in candidate_entries:
+                                record = entry["record"]
+                                record_id = record["record_id"]
+                                if record_id in existing_by_id:
+                                    if existing_by_id[record_id] == entry["record_hash"]:
+                                        batch_statuses[id(entry["message"])] = "stored"
+                                        duplicate_count += 1
+                                    else:
+                                        batch_rejected.append(
+                                            (
+                                                entry["message"],
+                                                record,
+                                                "Conflicting payload for an existing record UUID",
+                                            )
+                                        )
+                                elif entry["logical_key"] in existing_logical:
+                                    batch_rejected.append(
+                                        (
+                                            entry["message"],
+                                            record,
+                                            "Logical duplicate for child, vaccine, and dose",
+                                        )
+                                    )
+                                else:
+                                    to_insert.append(entry)
+
+                            inserted_ids = await _insert_vaccination_batch(
+                                conn, to_insert
+                            )
+                            stored_count = len(inserted_ids)
+                            for entry in to_insert:
+                                record = entry["record"]
+                                record_id = record["record_id"]
+                                if record_id in inserted_ids:
+                                    batch_statuses[id(entry["message"])] = "stored"
+                                else:
+                                    stored_hash = await conn.fetchval(
+                                        "SELECT record_hash FROM vaccination_records WHERE record_id = $1",
+                                        record_id,
+                                    )
+                                    if stored_hash == entry["record_hash"]:
+                                        batch_statuses[id(entry["message"])] = "stored"
+                                        duplicate_count += 1
+                                    elif stored_hash is not None:
+                                        batch_rejected.append(
+                                            (
+                                                entry["message"],
+                                                record,
+                                                "Conflicting payload for an existing record UUID",
+                                            )
+                                        )
+                                    else:
+                                        batch_rejected.append(
+                                            (
+                                                entry["message"],
+                                                record,
+                                                "Logical duplicate for child, vaccine, and dose",
+                                            )
+                                        )
+
+                        if batch_rejected:
+                            await conn.executemany(
+                                """
+                                INSERT INTO rejected_records (record_data, rejection_reason)
+                                VALUES ($1::JSONB, $2)
+                                """,
+                                [
+                                    (json.dumps(data, default=str), reason)
+                                    for _, data, reason in batch_rejected
+                                ],
+                            )
+                            for msg, _, _ in batch_rejected:
+                                batch_statuses[id(msg)] = "rejected"
+
+                        ledger_updates = []
+                        for msg in messages:
+                            update = _ledger_update(msg, batch_statuses[id(msg)])
+                            if update is not None:
+                                ledger_updates.append(update)
+                        if ledger_updates:
+                            await conn.executemany(
+                                """
+                                UPDATE ingestion_batch_records
+                                SET status = $3
+                                WHERE idempotency_key = $1 AND record_index = $2
+                                """,
+                                ledger_updates,
+                            )
+                break
+            except asyncpg.exceptions.SerializationError:
+                if attempt + 1 == MAX_TRANSACTION_ATTEMPTS:
+                    raise
+                await asyncio.sleep(min(0.05 * (2**attempt), 0.5))
+    except Exception as exc:
+        print(f"PROCESSING ERROR: {exc}", flush=True)
+        for msg in messages:
+            try:
+                await msg.nak()
+            except Exception as nak_exc:
+                print(f"NAK ERROR: {nak_exc}", flush=True)
+        return
+
+    for msg in messages:
+        try:
+            await msg.ack()
+        except Exception as exc:
+            print(f"ACK ERROR: {exc}", flush=True)
+
+    for _, _, reason in batch_rejected:
+        print(f"REJECTED: {reason}", flush=True)
+    if stored_count or duplicate_count:
+        print(
+            f"PROCESSED BATCH: {stored_count} stored, {duplicate_count} duplicates skipped",
+            flush=True,
         )
 
 
-async def process_message(msg, pool):
-    try:
-        raw_payload = msg.data.decode(errors="replace")
+async def consume_partition(sub, stream, pool):
+    print(f"Subscribed to {stream}", flush=True)
+    while True:
         try:
-            record = json.loads(raw_payload)
-        except ValueError:
-            record = {"raw_payload": raw_payload}
-            await save_rejected(pool, record, "Invalid JSON payload")
-            await mark_batch_record(msg, pool, "rejected")
-            await msg.ack()
-            return
-
-        if not isinstance(record, dict):
-            record = {"raw_payload": raw_payload}
-            await save_rejected(pool, record, "Message must contain a JSON object")
-            await mark_batch_record(msg, pool, "rejected")
-            await msg.ack()
-            return
-
-        record_hash = _record_hash(record)
-        valid, reason = validate_record(record)
-
-        if valid:
-            outcome = await save_valid(pool, record, record_hash)
-            if outcome in {"conflict", "logical_duplicate"}:
-                reason = (
-                    "Logical duplicate for child, vaccine, and dose"
-                    if outcome == "logical_duplicate"
-                    else "Conflicting payload for an existing record UUID"
-                )
-                await save_rejected(pool, record, reason)
-                await mark_batch_record(msg, pool, "rejected")
-                print(f"REJECTED: {reason}", flush=True)
-            else:
-                await mark_batch_record(msg, pool, "stored")
-                label = "PROCESSED" if outcome == "inserted" else "DUPLICATE SKIPPED"
-                print(f"{label}: {record['record_id']}", flush=True)
-        else:
-            await save_rejected(pool, record, reason)
-            await mark_batch_record(msg, pool, "rejected")
-            print(f"REJECTED: {reason}", flush=True)
-
-        await msg.ack()
-    except Exception as exc:
-        print(f"PROCESSING ERROR: {exc}", flush=True)
-        await msg.nak()
+            messages = await sub.fetch(batch=BATCH_SIZE, timeout=1)
+            await process_batch(messages, pool)
+        except NATSTimeoutError:
+            continue
 
 
 async def main():
@@ -240,7 +424,7 @@ async def main():
         dsn=DB_URL,
         ssl=False,
         min_size=1,
-        max_size=3,
+        max_size=6,
         init=configure_db_connection,
     )
     print("Connected to CockroachDB.", flush=True)
@@ -256,20 +440,13 @@ async def main():
             durable=durable,
             stream=stream,
         )
-        subscriptions.append(sub)
-        print(f"Subscribed to {stream}", flush=True)
+        subscriptions.append((sub, stream))
 
     print("Vaccination processor is running.", flush=True)
     try:
-        while True:
-            for sub in subscriptions:
-                try:
-                    messages = await sub.fetch(batch=10, timeout=1)
-                    for msg in messages:
-                        await process_message(msg, pool)
-                except NATSTimeoutError:
-                    continue
-            await asyncio.sleep(0.1)
+        await asyncio.gather(
+            *(consume_partition(sub, stream, pool) for sub, stream in subscriptions)
+        )
     finally:
         await nc.close()
         await pool.close()

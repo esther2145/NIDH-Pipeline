@@ -26,17 +26,31 @@ nc = None
 js = None
 db_pool = None
 redis_cache: Redis | None = None
+audit_queue: asyncio.Queue[tuple[str, str | None, str, str]] | None = None
+audit_task: asyncio.Task | None = None
 
 NATS_SERVERS = os.getenv(
     "NATS_SERVERS",
     "nats://localhost:4222",
 ).split(",")
 DB_URL = os.getenv("DB_URL", "postgresql://root@localhost:26257/nidh")
+DB_POOL_MAX_SIZE = int(os.getenv("DB_POOL_MAX_SIZE", "20"))
 MAX_IDEMPOTENCY_KEY_LENGTH = 128
 CACHE_TTL_SECONDS = 10
 CACHE_STALE_TTL_SECONDS = 60
-CACHE_COLD_MISS_WAIT_SECONDS = 5
+CACHE_COLD_MISS_WAIT_SECONDS = 10
 MAX_BATCH_TRANSACTION_ATTEMPTS = 5
+TRANSIENT_DB_ERRORS = (
+    asyncpg.exceptions.SerializationError,
+    asyncpg.exceptions.ConnectionDoesNotExistError,
+    asyncpg.exceptions.PostgresConnectionError,
+    asyncpg.exceptions.InterfaceError,
+    ConnectionResetError,
+    OSError,
+)
+AUDIT_QUEUE_MAX_SIZE = 10_000
+AUDIT_BATCH_SIZE = 100
+AUDIT_FLUSH_INTERVAL_SECONDS = 0.25
 
 
 class TemperatureRecord(BaseModel):
@@ -163,6 +177,46 @@ def _read_accounts() -> dict[str, dict[str, str]]:
     }
 
 
+async def _flush_audit_batch(
+    batch: list[tuple[str, str | None, str, str]],
+) -> None:
+    if not batch or db_pool is None:
+        return
+    async with db_pool.acquire() as conn:
+        await conn.executemany(
+            """
+            INSERT INTO read_audit_log (username, role, endpoint, outcome)
+            VALUES ($1, $2, $3, $4)
+            """,
+            batch,
+        )
+
+
+async def _audit_flush_loop() -> None:
+    while audit_queue is not None:
+        try:
+            first = await asyncio.wait_for(
+                audit_queue.get(),
+                timeout=AUDIT_FLUSH_INTERVAL_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            continue
+        except asyncio.CancelledError:
+            break
+
+        batch = [first]
+        while len(batch) < AUDIT_BATCH_SIZE:
+            try:
+                batch.append(audit_queue.get_nowait())
+            except asyncio.QueueEmpty:
+                break
+
+        try:
+            await _flush_audit_batch(batch)
+        except Exception:
+            logger.exception("Failed to flush read audit batch")
+
+
 async def _write_audit(
     username: str,
     role: str | None,
@@ -171,15 +225,19 @@ async def _write_audit(
 ) -> None:
     if db_pool is None:
         raise HTTPException(status_code=503, detail="Audit store unavailable")
+    entry = (username[:128], role, endpoint, outcome)
+    if outcome == "allowed" and audit_queue is not None:
+        try:
+            audit_queue.put_nowait(entry)
+            return
+        except asyncio.QueueFull:
+            pass
     await db_pool.execute(
         """
         INSERT INTO read_audit_log (username, role, endpoint, outcome)
         VALUES ($1, $2, $3, $4)
         """,
-        username[:128],
-        role,
-        endpoint,
-        outcome,
+        *entry,
     )
 
 
@@ -288,7 +346,7 @@ async def _cached_response(
 
     deadline = asyncio.get_running_loop().time() + CACHE_COLD_MISS_WAIT_SECONDS
     while asyncio.get_running_loop().time() < deadline:
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0.05)
         cached = await redis_cache.get(key)
         if cached is not None:
             return json.loads(cached)
@@ -336,6 +394,8 @@ async def _publish_batch(
 
     for attempt in range(MAX_BATCH_TRANSACTION_ATTEMPTS):
         try:
+            statuses: dict[int, str] = {}
+            already_accepted = False
             async with db_pool.acquire() as conn:
                 async with conn.transaction():
                     await conn.execute(
@@ -370,99 +430,103 @@ async def _publish_batch(
                             status_code=409,
                             detail="Batch payload conflicts",
                         )
-                    for index in range(len(records)):
+                    if batch["status"] == "accepted":
+                        already_accepted = True
+                    else:
+                        batch_record_params = []
+                        value_groups = []
+                        for index in range(len(records)):
+                            first = len(batch_record_params) + 1
+                            value_groups.append(
+                                f"(${first}, ${first + 1}, ${first + 2}, ${first + 3}, 'pending')"
+                            )
+                            batch_record_params.extend(
+                                [
+                                    scoped_key,
+                                    index,
+                                    record_ids[index],
+                                    record_hashes[index],
+                                ]
+                            )
                         await conn.execute(
-                            """
+                            f"""
                             INSERT INTO ingestion_batch_records
                                 (idempotency_key, record_index, record_id,
                                  record_hash, status)
-                            VALUES ($1, $2, $3, $4, 'pending')
+                            VALUES {", ".join(value_groups)}
                             ON CONFLICT (idempotency_key, record_index) DO NOTHING
                             """,
-                            scoped_key,
-                            index,
-                            record_ids[index],
-                            record_hashes[index],
+                            *batch_record_params,
                         )
-                    if namespace == "vaccination" and all(
-                        "child_id" in record for record in records
-                    ):
-                        next_child_number = max(
-                            int(record["child_id"][4:]) + 1
-                            for record in records
-                        )
-                        await conn.execute(
-                            """
-                            UPDATE child_id_allocator
-                            SET next_child_number = GREATEST(
-                                next_child_number, $1
+                        if namespace == "vaccination" and all(
+                            "child_id" in record for record in records
+                        ):
+                            next_child_number = max(
+                                int(record["child_id"][4:]) + 1
+                                for record in records
                             )
-                            WHERE allocator_id = 1
+                            await conn.execute(
+                                """
+                                UPDATE child_id_allocator
+                                SET next_child_number = $1
+                                WHERE allocator_id = 1 AND next_child_number < $1
+                                """,
+                                next_child_number,
+                            )
+                        saved_rows = await conn.fetch(
+                            """
+                            SELECT record_index, status
+                            FROM ingestion_batch_records
+                            WHERE idempotency_key = $1
                             """,
-                            next_child_number,
+                            scoped_key,
                         )
-
-                async with conn.transaction():
-                    batch = await conn.fetchrow(
-                        """
-                        SELECT payload_hash, record_count, status
-                        FROM ingestion_batches
-                        WHERE idempotency_key = $1
-                        FOR UPDATE
-                        """,
-                        scoped_key,
-                    )
-                    if batch["status"] == "accepted":
-                        return {
-                            "status": "accepted",
-                            "batch_id": idempotency_key,
-                            "records_received": len(records),
-                            "records_published": len(records),
-                            "message": "Batch was already durably accepted.",
+                        statuses = {
+                            row["record_index"]: row["status"] for row in saved_rows
                         }
 
-                    saved_rows = await conn.fetch(
-                        """
-                        SELECT record_index, status
-                        FROM ingestion_batch_records
-                        WHERE idempotency_key = $1
-                        """,
-                        scoped_key,
+            if already_accepted:
+                return {
+                    "status": "accepted",
+                    "batch_id": idempotency_key,
+                    "records_received": len(records),
+                    "records_published": len(records),
+                    "message": "Batch was already durably accepted.",
+                }
+
+            expected_indexes = set(range(len(records)))
+            if set(statuses) != expected_indexes:
+                raise RuntimeError(
+                    "Batch ledger does not contain the expected record indexes"
+                )
+
+            publish_coros = []
+            for index, record in enumerate(records):
+                if statuses[index] in {"published", "stored", "rejected"}:
+                    continue
+                encoded = json.dumps(record, default=str)
+                record_data = json.loads(encoded)
+                message_id = hashlib.sha256(
+                    f"{scoped_key}:{index}:{record_ids[index]}".encode()
+                ).hexdigest()
+                publish_coros.append(
+                    js.publish(
+                        subject_for(record_data),
+                        encoded.encode(),
+                        headers={
+                            "Nats-Msg-Id": message_id,
+                            "NIDH-Batch-Key": scoped_key,
+                            "NIDH-Batch-Index": str(index),
+                            "NIDH-Record-ID": str(record_ids[index]),
+                        },
                     )
-                    statuses = {
-                        row["record_index"]: row["status"] for row in saved_rows
-                    }
-                    expected_indexes = set(range(len(records)))
-                    if set(statuses) != expected_indexes:
-                        raise RuntimeError(
-                            "Batch ledger does not contain the expected record indexes"
-                        )
+                )
 
-                    for index, record in enumerate(records):
-                        if statuses[index] in {
-                            "published",
-                            "stored",
-                            "rejected",
-                        }:
-                            continue
-                        record_data = json.loads(
-                            json.dumps(record, default=str)
-                        )
-                        message_id = hashlib.sha256(
-                            f"{scoped_key}:{index}:"
-                            f"{record_ids[index]}".encode()
-                        ).hexdigest()
-                        await js.publish(
-                            subject_for(record_data),
-                            json.dumps(record_data).encode(),
-                            headers={
-                                "Nats-Msg-Id": message_id,
-                                "NIDH-Batch-Key": scoped_key,
-                                "NIDH-Batch-Index": str(index),
-                                "NIDH-Record-ID": str(record_ids[index]),
-                            },
-                        )
+            if publish_coros:
+                await asyncio.gather(*publish_coros)
 
+            async with db_pool.acquire() as conn:
+                async with conn.transaction():
                     await conn.execute(
                         """
                         UPDATE ingestion_batch_records
@@ -471,7 +535,6 @@ async def _publish_batch(
                         """,
                         scoped_key,
                     )
-
                     await conn.execute(
                         """
                         UPDATE ingestion_batches
@@ -481,13 +544,14 @@ async def _publish_batch(
                         scoped_key,
                     )
             break
-        except asyncpg.exceptions.SerializationError:
+        except TRANSIENT_DB_ERRORS as exc:
             if attempt + 1 == MAX_BATCH_TRANSACTION_ATTEMPTS:
                 raise
             logger.warning(
-                "Retrying %s batch after CockroachDB serialization conflict "
+                "Retrying %s batch after transient CockroachDB error %s "
                 "(attempt %s/%s)",
                 namespace,
+                type(exc).__name__,
                 attempt + 1,
                 MAX_BATCH_TRANSACTION_ATTEMPTS,
             )
@@ -504,7 +568,7 @@ async def _publish_batch(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global nc, js, db_pool, redis_cache
+    global nc, js, db_pool, redis_cache, audit_queue, audit_task
     accounts = _read_accounts()
     if len(accounts) != 2 or any(not item["password"] for item in accounts.values()):
         raise RuntimeError("Configure distinct credentials for both read roles")
@@ -514,8 +578,8 @@ async def lifespan(app: FastAPI):
             db_pool = await asyncpg.create_pool(
                 DB_URL,
                 ssl=False,
-                min_size=1,
-                max_size=5,
+                min_size=2,
+                max_size=DB_POOL_MAX_SIZE,
                 init=_configure_db_connection,
             )
             break
@@ -547,9 +611,29 @@ async def lifespan(app: FastAPI):
         await db_pool.close()
         raise RuntimeError("Could not connect to NATS JetStream")
 
+    audit_queue = asyncio.Queue(maxsize=AUDIT_QUEUE_MAX_SIZE)
+    audit_task = asyncio.create_task(_audit_flush_loop())
+
     try:
         yield
     finally:
+        if audit_task:
+            audit_task.cancel()
+            try:
+                await audit_task
+            except asyncio.CancelledError:
+                pass
+            audit_task = None
+        if audit_queue:
+            remaining = []
+            while not audit_queue.empty():
+                remaining.append(audit_queue.get_nowait())
+            if remaining:
+                try:
+                    await _flush_audit_batch(remaining)
+                except Exception:
+                    logger.exception("Failed to flush remaining audit entries")
+            audit_queue = None
         if nc:
             await nc.drain()
         if db_pool:
@@ -642,10 +726,6 @@ async def district_summary(
                     """,
                     principal["district"],
                 )
-                total = await conn.fetchval(
-                    "SELECT COUNT(*) FROM vaccination_records WHERE district_id = $1",
-                    principal["district"],
-                )
             else:
                 rows = await conn.fetch(
                     """
@@ -657,8 +737,9 @@ async def district_summary(
                     ORDER BY district_id
                     """
                 )
-                total = await conn.fetchval("SELECT COUNT(*) FROM vaccination_records")
-        return {"total_records": total, "districts": [dict(row) for row in rows]}
+        districts = [dict(row) for row in rows]
+        total = sum(row["total_records"] for row in districts)
+        return {"total_records": total, "districts": districts}
 
     cache_key = f"district-summary:{principal['role']}:{principal['district']}"
     return await _cached_response(cache_key, load_summary)

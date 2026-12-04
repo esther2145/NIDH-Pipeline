@@ -120,10 +120,11 @@ class Evidence:
         stream: str,
         experiment: str,
     ) -> None:
+        if not ids:
+            return
         now = datetime.now(timezone.utc).isoformat()
-        for record_id in ids:
-            json_line(
-                path,
+        lines = "".join(
+            json.dumps(
                 {
                     "timestamp": now,
                     "run_id": self.run_id,
@@ -132,8 +133,15 @@ class Evidence:
                     "batch_key": batch_key,
                     "record_id": record_id,
                 },
-                self.lock,
+                separators=(",", ":"),
+                sort_keys=True,
             )
+            + "\n"
+            for record_id in ids
+        )
+        with self.lock, path.open("a", encoding="utf-8") as file:
+            file.write(lines)
+            file.flush()
 
     def record_experiment(self, result: dict[str, Any]) -> None:
         self.manifest["experiments"].append(result)
@@ -616,6 +624,24 @@ def record_ids(
     return [temperature_record_id(record) for record in records]
 
 
+_thread_local = threading.local()
+
+
+def _ingestion_session() -> requests.Session:
+    session = getattr(_thread_local, "ingestion_session", None)
+    if session is None:
+        session = requests.Session()
+        _thread_local.ingestion_session = session
+    return session
+
+
+def _reset_ingestion_session() -> None:
+    session = getattr(_thread_local, "ingestion_session", None)
+    if session is not None:
+        session.close()
+        _thread_local.ingestion_session = None
+
+
 def post_batch(
     stream: str,
     records: list[dict[str, object]],
@@ -631,7 +657,7 @@ def post_batch(
     status: int | None = None
     error = None
     try:
-        response = requests.post(
+        response = _ingestion_session().post(
             f"{API_URL}/sync/{stream}",
             json={"records": records},
             headers={"Idempotency-Key": key},
@@ -660,6 +686,7 @@ def post_batch(
                     experiment,
                 )
     except requests.RequestException as exc:
+        _reset_ingestion_session()
         error = f"{type(exc).__name__}: {exc}"
 
     metrics.record(

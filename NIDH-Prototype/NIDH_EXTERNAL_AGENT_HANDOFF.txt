@@ -54,9 +54,10 @@ ANNEX B CONTRACT AND MILESTONE 3 WORK
   encryption-at-rest and identity integration.
 
 MILESTONE 4 STATUS - IMPORTANT
-The standard E1 benchmark has already completed and FAILED. Do not say E1
-passed. Do not start E2-E6 until the backlog is drained and E1 records have
-been reconciled.
+The standard E1 benchmark has already completed and FAILED. Standard E3 was
+also attempted at 200 readers for 600 seconds and FAILED. Do not describe E2,
+E4, E5, or E6 as attempted; those profiles were not run. A later E3 smoke used
+only 5 readers for 10 seconds.
 
 Standard E1 profile:
 - Scale divisor k=20; 3 repetitions of 600 seconds each.
@@ -66,6 +67,36 @@ Standard E1 profile:
   work; acknowledged/stored counts diverged at run end.
 - Standard E1 authoritative summary:
   evidence/milestone4/m4-k20-20261202T064400Z-a028e4/experiment-E1-baseline-summary.json
+
+Standard E3:
+- Evidence:
+  evidence/milestone4/m4-k20-20261202T120948Z-71d843/experiment-E3-concurrent-users.json
+- Scheduled 200 readers for 600 seconds at k=20. Targets were 18,330
+  vaccinations and 1,589 temperatures; only 6,452 vaccination and 552
+  temperature records were scheduled. There were 389 skipped batches in each
+  ingestion stream.
+- Reader API error rates were about 82.2% for hot summaries and 94.9% for
+  facility summaries, including network timeouts and HTTP 503 responses. The
+  report did not meet its 180-second queue-drain deadline.
+- A later read-only reconciliation, after the backlog drained, found 7,004 sent
+  IDs and 7,004 stored IDs, but only 2,143 acknowledged IDs. Thus, 4,861
+  records were stored without confirmed client acknowledgement. Zero
+  acknowledged records were lost, but strict reconciliation still fails because
+  of these unacknowledged sends. The original run-time queue-drain failure also
+  remains. Do not claim a proven root cause.
+- A separate earlier 10-second E3 attempt used 200 readers but failed before
+  successful API communication because the local CA configuration was missing;
+  it is not valid performance evidence.
+
+Later E3 smoke:
+- On 2026-12-04, a nonstandard 10-second smoke used 5 readers at k=20. It
+  acknowledged and stored 305 vaccinations and 26 temperatures (331 total),
+  had no request errors, passed reconciliation, and drained the queue in 38.86
+  seconds. Evidence:
+  evidence/milestone4/m4-k20-20261203T234154Z-fb097d/experiment-E3-concurrent-users.json
+- This does not overturn the failed standard 200-reader E3 result.
+- E2 campaign/stress, E4 fault injection, E5 rolling restart under load, and E6
+  replay/conflicts have not been run.
 
 Additional E1 history:
 - A corrected, nonstandard 3 x 10-second smoke passed with 331/331 records
@@ -88,17 +119,19 @@ Additional E1 history:
 - Machine resources were below Annex A reference values (notably 16 GB memory
   and 40 GB free disk). This is an experimental deviation to report.
 
-QUEUE STATUS IS STALE:
+QUEUE STATUS:
 - At the student's request, the read-only polling monitor was stopped.
 - Last valid leader-side snapshot before it stopped: 2026-12-02 10:29 UTC
   (13:29 local UTC+3), with 4,469 vaccination messages pending and 0 awaiting
   acknowledgement; temperature consumers were drained.
-- This is NOT a current queue count and was NOT a final ledger reconciliation.
+- A later fresh read-only check on 2026-12-03 23:34 UTC found zero pending and
+  zero awaiting acknowledgement. The subsequent 5-reader E3 smoke also drained
+  and reconciled. These are historical observations, not a current queue count.
 - The evidence log is
   evidence/milestone4/e1-drain-monitor-20261202T0834Z.jsonl
-- Do not infer the present queue state from that historical snapshot. A fresh
-  read-only check and SQL reconciliation are prerequisites before more load.
-- E2-E6 have not been run as valid experiments.
+- Do not infer the present queue state from those historical snapshots.
+- E3 has both a failed standard 200-reader attempt and a passing 5-reader
+  nonstandard smoke. E2, E4, E5, and E6 have not been run.
 
 OTHER VERIFIED PASSING TESTS
 On 2026-12-02, the following isolated/component test suites passed without
@@ -109,17 +142,17 @@ adding load or persistent records:
   connections and mocked authorization.
 - 10/10 dashboard Streamlit AppTest tests inside the dashboard container,
   with API calls mocked; no real records were submitted.
-These are legitimate passing component-level tests, but they are NOT E2-E6
-load/fault experiments and do not overturn the failed standard E1.
+These are legitimate passing component-level tests, but they are NOT standard
+load/fault experiments and do not overturn the failed standard E1 or E3.
 
 ARTIFACTS ALREADY PREPARED
-- Updated 9-slide presentation:
-  NIDH_Milestone_Summary_Updated.pptx
+- Corrected 11-slide presentation:
+  NIDH_Milestone_Summary_Corrected.pptx
   It includes 11/11, 6/6, and 10/10 passing test suites, clearly states these
-  are component checks rather than live E2-E6 experiments, retains E1 failure,
-  and labels the queue count as the last saved snapshot.
-- Updated progress report:
-  NIDH_Project_Progress_Documentation_Updated.docx
+  distinguishes failed standard E1/E3 from the passing short E3 smoke and
+  identifies E2 and E4-E6 as not run.
+- Corrected progress report:
+  NIDH_Project_Progress_Documentation_Corrected.docx
   The original Word file was locked and left unchanged. The updated copy
   contains milestone summaries, test evidence, constraints, a historical queue
   snapshot, open issues, reproduction commands, and next actions.
@@ -139,20 +172,22 @@ REQUEST TO THE EXTERNAL AGENT
    - the passed Milestone 3 durability/reconciliation test;
    - the passing 11/11, 6/6, and 10/10 component test suites;
    - why standard E1 failed and what remains unknown;
-   - why E2-E6 are paused and what must happen before resuming.
+   - standard E3's failure versus the later nonstandard E3 smoke;
+   - why E2 and E4-E6 remain unrun and what is required before proceeding.
 3. Keep the distinction between a passing smoke, component tests, and standard
    load experiments explicit.
-4. If suggesting the next technical action, prioritize a read-only current
-   leader-side queue check, then E1 ledger-to-physical-table reconciliation.
-   Do not suggest starting another load test until these pass.
+4. If suggesting the next technical action, establish a fresh queue state and
+   reconcile any unresolved sends. Do not suggest a load test while backlog or
+   unacknowledged-send reconciliation remains unresolved.
 5. The student has limited time. Prioritize a concise presentation script,
    likely examiner questions with truthful answers, and corrections to
    documentation over broad redesign or new experiments.
 
 PRESENTATION-SAFE KEY MESSAGE
 “The prototype demonstrates the data path and has passing durability and
-component-test evidence. The standard k=20 E1 load test did not meet throughput
-or queue-drain criteria, so E2-E6 remain paused pending reconciliation. The
-failure is documented as measured evidence; its precise bottleneck is still
-under investigation. The prototype is single-host and does not establish
-production or site-level capacity.”
+component-test evidence. Standard E1 and standard E3 were attempted and failed;
+a separate short 5-reader E3 smoke passed, but does not replace the 200-reader
+profile. E2 and E4-E6 remain unrun. The failures are documented as measured
+evidence; their precise bottlenecks are still under investigation. The
+prototype is single-host and does not establish production or site-level
+capacity.”

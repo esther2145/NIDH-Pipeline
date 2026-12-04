@@ -1,12 +1,17 @@
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from milestone4 import (
+    Evidence,
     Metrics,
     Profile,
+    _reset_ingestion_session,
     campaign_rate,
     conflict_records,
+    post_batch,
     queue_snapshot,
     reconciliation_passed,
     split_batches,
@@ -197,6 +202,58 @@ class Milestone4ProfileTests(unittest.TestCase):
             {call.args[0][4] for call in run.call_args_list},
             {"nats2", "nats3"},
         )
+
+    def test_evidence_log_ids_writes_all_records_in_single_append(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("milestone4.environment_info", return_value={"classification": "Mock"}):
+                evidence = Evidence(Path(tmp), "run-1", 20)
+            evidence.log_ids(
+                evidence.sent_path,
+                ["id-1", "id-2", "id-3"],
+                "vaccination:k1",
+                "vaccinations",
+                "E1-baseline-1",
+            )
+            lines = evidence.sent_path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 3)
+            self.assertEqual(
+                [json.loads(line)["record_id"] for line in lines],
+                ["id-1", "id-2", "id-3"],
+            )
+
+    def test_post_batch_reuses_thread_local_session(self):
+        _reset_ingestion_session()
+        fake_response = Mock(status_code=200)
+        fake_response.json.return_value = {"status": "accepted"}
+        fake_session = Mock()
+        fake_session.post.return_value = fake_response
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("milestone4.environment_info", return_value={"classification": "Mock"}):
+                evidence = Evidence(Path(tmp), "run-2", 20)
+            metrics = Metrics()
+            with patch("milestone4.requests.Session", return_value=fake_session) as session_cls:
+                ok1 = post_batch(
+                    "vaccinations",
+                    [{"record_id": "r1"}],
+                    "k1",
+                    "E1-baseline-1",
+                    evidence,
+                    metrics,
+                )
+                ok2 = post_batch(
+                    "vaccinations",
+                    [{"record_id": "r2"}],
+                    "k2",
+                    "E1-baseline-1",
+                    evidence,
+                    metrics,
+                )
+        _reset_ingestion_session()
+
+        self.assertTrue(ok1 and ok2)
+        self.assertEqual(session_cls.call_count, 1)
+        self.assertEqual(fake_session.post.call_count, 2)
 
 
 if __name__ == "__main__":
